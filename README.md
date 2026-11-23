@@ -429,15 +429,15 @@ Dictionary BrookesMoss
 | `@CoagulationModel` | `int` | `0`, `1` | `1` | Enables free-molecular coagulation when `1`. |
 | `@ThermophoreticModel` | `int` | `0`, `1` | `0` | Enables thermophoretic drift contribution when `1`. |
 | `@GasConsumption` | `bool` | `true`, `false` | `false` | If enabled, computes gas-phase source terms from soot nucleation, growth, and oxidation. |
-| `@SootParticleDiameter` | measure | `m`, `mm`, `nm` | `1e-9 m` | Stored soot particle diameter. Current kernels use the dynamic diameter reconstructed from soot mass and number density. |
-| `@SootParticleMolecularWeight` | measure | `kg/kmol`, `g/mol` | `144 kg/kmol` | Molecular weight assigned to the soot inception particle. BM-Hall defaults to `1200 kg/kmol` if this key keeps the default value. |
+| `@SootParticleDiameter` | measure | any length unit | `1e-9 m` | Stored soot particle diameter. Current kernels use the dynamic diameter reconstructed from soot mass and number density. |
+| `@SootParticleMolecularWeight` | measure | any molar-mass unit (`kg/kmol`, `g/mol`, ...) | `144 kg/kmol` | Molecular weight assigned to the soot inception particle. With BM-Hall nucleation, an absent key defaults to `1200 kg/kmol` (a value written in the dictionary is always used). |
 
 ### Optional Physical, Transport, and Diagnostic Keywords
 
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
-| `@SootDensity` | measure | `kg/m3`, `g/cm3` | `1800 kg/m3` | Soot material density used in volume, diameter, surface-area, and coagulation calculations. |
-| `@NsNorm` | measure | `#/m3`, `#/cm3` | `1e15 #/m3` | Normalization factor for the transported soot number-density variable. |
+| `@SootDensity` | measure | any density unit | `1800 kg/m3` | Soot material density used in volume, diameter, surface-area, and coagulation calculations. |
+| `@NsNorm` | measure | any number-density unit (`#/m3`, `1/cm3`, ...) | `1e15 #/m3` | Normalization factor for the transported soot number-density variable. |
 | `@RadiativeHeatTransfer` | `bool` | `true`, `false` | `true` | Enables particle contribution to optically thin radiation coupling. |
 | `@PlanckCoefficient` | `string` | `Smooke`, `Kent`, `Sazhin`, `none` | `Smooke` | Selects the soot Planck mean absorption coefficient correlation. |
 | `@SchmidtNumber` | `double` | Positive scalar expected | `50` | Particle Schmidt number used by `diffusion_coefficient() = mu / Sc`. |
@@ -448,10 +448,10 @@ Dictionary BrookesMoss
 | Keyword | Type / units | Default | Kernel role |
 |---|---:|---:|---|
 | `@Calpha` | measure, `1/s` | `54 1/s` | Nucleation pre-exponential factor. |
-| `@Talpha` | measure, `K` | `21000 K` | Nucleation activation temperature. |
+| `@Talpha` | measure, any temperature-difference unit (`K`, ...) | `21000 K` | Nucleation activation temperature. |
 | `@Cbeta` | `double` | `1` | Coagulation scaling coefficient. |
 | `@Cgamma` | measure, `kg*m/kmol/s` | `11700 kg*m/kmol/s` | Surface-growth pre-exponential factor. |
-| `@Tgamma` | measure, `K` | `12100 K` | Surface-growth activation temperature. |
+| `@Tgamma` | measure, any temperature-difference unit (`K`, ...) | `12100 K` | Surface-growth activation temperature. |
 | `@Comega` | measure, `kg*m/kmol/sqrt(K)/s` | `105.8125 kg*m/kmol/sqrt(K)/s` | OH oxidation pre-exponential factor. |
 | `@EtaColl` | `double` | `0.04` | Collision efficiency in the OH oxidation rate. |
 | `@Coxid` | `double` | `0.015` | Oxidation rate multiplier. |
@@ -468,13 +468,13 @@ These keys are only needed when `@NucleationModel BrookesMossHall;`, `@Nucleatio
 | `@Benzene` | `string` | `C6H6` | Benzene species for BM-Hall channel 2. Required by the parser when BM-Hall is active. Must have composition C6H6. |
 | `@PhenylRadical` | `string` | `C6H5` | Phenyl radical species for BM-Hall inception. Required by the parser when BM-Hall is active. Must have composition C6H5. |
 | `@Calpha1` | measure, `kg*m3/kmol2/s` | `127*10^8.88` | BM-Hall channel-1 nucleation pre-exponential factor. |
-| `@Talpha1` | measure, `K` | `4378 K` | BM-Hall channel-1 activation temperature. |
+| `@Talpha1` | measure, any temperature-difference unit (`K`, ...) | `4378 K` | BM-Hall channel-1 activation temperature. |
 | `@Calpha2` | measure, `kg*m3/kmol2/s` | `178*10^9.50` | BM-Hall channel-2 nucleation pre-exponential factor. |
-| `@Talpha2` | measure, `K` | `6390 K` | BM-Hall channel-2 activation temperature. |
+| `@Talpha2` | measure, any temperature-difference unit (`K`, ...) | `6390 K` | BM-Hall channel-2 activation temperature. |
 | `@Comega2` | measure, `kg*m/kmol/s/sqrt(K)` | `8903.51 kg*m/kmol/s/sqrt(K)` | BM-Hall O2 oxidation pre-exponential factor. |
-| `@Tomega2` | measure, `K` | `19778 K` | BM-Hall O2 oxidation activation temperature. |
+| `@Tomega2` | measure, any temperature-difference unit (`K`, ...) | `19778 K` | BM-Hall O2 oxidation activation temperature. |
 
-When BM-Hall is selected, the C++ configuration also applies BM-Hall-specific defaults unless the user explicitly overrides them: the soot particle molecular weight becomes `1200 kg/kmol`, the surface-growth coefficient becomes `9000.6 kg*m/kmol/s`, and the OH collision efficiency becomes `0.13`.
+When BM-Hall is selected, keywords absent from the dictionary take BM-Hall-specific defaults: the soot particle molecular weight becomes `1200 kg/kmol`, the surface-growth coefficient becomes `9000.6 kg*m/kmol/s`, and the OH collision efficiency becomes `0.13`. Values written in the dictionary are always used. A `Config` built in C++ keeps the previous rule (`apply_bmh_defaults = true`): a field equal to its generic default is replaced by the BM-Hall value.
 
 ---
 
@@ -542,7 +542,7 @@ Dictionary HMOM
 
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
-| `@SootDensity` | measure | `kg/m3`, `g/cm3` | `1800 kg/m3` | Soot material density used for PAH volume, soot volume, particle diameter, and coagulation geometry. |
+| `@SootDensity` | measure | any density unit | `1800 kg/m3` | Soot material density used for PAH volume, soot volume, particle diameter, and coagulation geometry. |
 | `@SchmidtNumber` | `double` | Positive scalar expected | `50` | Schmidt number used in the effective particle diffusion coefficient. |
 | `@RadiativeHeatTransfer` | `bool` | `true`, `false` | `true` | Enables soot contribution to radiative heat transfer. |
 | `@PlanckCoefficient` | `string` | `Smooke`, `Kent`, `Sazhin`, `none` | `Smooke` | Selects the soot Planck mean absorption coefficient model. Unrecognized labels map to `none` in the current C++ helper. |
@@ -551,7 +551,7 @@ Dictionary HMOM
 
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
-| `@SurfaceDensity` | measure | `#/m2`, `#/cm2`, `#/mm2` | `1.7e19 #/m2` | Active surface-site density used by HACA kinetics. |
+| `@SurfaceDensity` | measure | any surface number-density unit (`#/m2`, `#/cm2`, ...) | `1.7e19 #/m2` | Active surface-site density used by HACA kinetics. |
 | `@SurfaceDensityCorrectionCoefficient` | `bool` | `true`, `false` | `false` | Enables the temperature-dependent surface-density correction. |
 | `@SurfaceDensityCorrectionCoefficientA1` | `double` | Any scalar | `12.65` | Coefficient `A1` for the surface-density correction. |
 | `@SurfaceDensityCorrectionCoefficientA2` | `double` | Any scalar | `-0.00563` | Coefficient `A2` for the surface-density correction `[1/K]`. |
@@ -563,7 +563,7 @@ Dictionary HMOM
 | Keyword | Type | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
 | `@StickingCoefficientModel` | `string` | `constant`, `pah-dependent` | `constant` | Selects the PAH-PAH sticking model used in dimerization nucleation. |
-| `@StickingCoefficientConstant` | `double` | Non-negative scalar expected | `2e-3` | Base sticking coefficient. For `pah-dependent`, the implementation multiplies this value by a PAH-mass-dependent factor. |
+| `@StickingCoefficientConstant` | `double` | Non-negative scalar expected | `2e-3` (`constant`), `1.5e-11 kmol4/kg4` (`pah-dependent`) | Base sticking coefficient. For `pah-dependent`, the implementation multiplies this value by `mwpah^4`. |
 
 ### HACA Kinetic Parameters
 
@@ -679,7 +679,7 @@ These keywords are identical to HMOM:
 
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
-| `@SootDensity` | measure | `kg/m3`, `g/cm3` | `1800 kg/m3` | Soot material density. |
+| `@SootDensity` | measure | any density unit | `1800 kg/m3` | Soot material density. |
 | `@SchmidtNumber` | `double` | Positive scalar expected | `50` | Schmidt number for particle diffusion. |
 | `@RadiativeHeatTransfer` | `bool` | `true`, `false` | `true` | Enables soot contribution to radiative heat transfer. |
 | `@PlanckCoefficient` | `string` | `Smooke`, `Kent`, `Sazhin`, `none` | `Smooke` | Planck mean absorption coefficient model. |
@@ -809,7 +809,7 @@ These keys are marked as compulsory by the OpenSMOKE++ grammar for the dictionar
 | `@SimplifiedPAHMass` | `bool` | `true`, `false` | `false` | If enabled, the PAH molecular weight is computed as `nC * WC`, ignoring hydrogen atoms. |
 | `@CorrectionCoefficientPAHPAH` | `double` | Scalar | `4.4` | Multiplicative correction applied to the PAH-PAH nucleation collision kernel. |
 | `@StickingCoefficientModel` | `string` | `constant`, `pah-dependent` | `constant` | Selects the PAH sticking-coefficient model used in dimerization. |
-| `@StickingCoefficientConstant` | `double` | Scalar | `2e-3` | Base sticking coefficient. For `pah-dependent`, the implementation multiplies this value by `mwpah^4`. |
+| `@StickingCoefficientConstant` | `double` | Scalar | `2e-3` (`constant`), `1.5e-11 kmol4/kg4` (`pah-dependent`) | Base sticking coefficient. For `pah-dependent`, the implementation multiplies this value by `mwpah^4`. |
 
 ### Collision Enhancement Factors
 
@@ -823,8 +823,8 @@ These keys are marked as compulsory by the OpenSMOKE++ grammar for the dictionar
 
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
-| `@SootDensity` | measure | `kg/m3`, `g/cm3` | `1800 kg/m3` | Soot material density used for PAH-derived geometry, soot volume fraction, particle diameter, and surface-area closure. |
-| `@MinimumNs` | measure | `#/m3`, `#/cm3` | `1e6 #/m3` | Minimum soot number density used by regularized property calculations and initial transported values. |
+| `@SootDensity` | measure | any density unit | `1800 kg/m3` | Soot material density used for PAH-derived geometry, soot volume fraction, particle diameter, and surface-area closure. |
+| `@MinimumNs` | measure | any number-density unit (`#/m3`, `1/cm3`, ...) | `1e6 #/m3` | Minimum soot number density used by regularized property calculations and initial transported values. |
 | `@RadiativeHeatTransfer` | `bool` | `true`, `false` | `true` | Enables soot contribution to radiative heat transfer. |
 | `@PlanckCoefficient` | `string` | `Smooke`, `Kent`, `Sazhin`, `none` | `Smooke` | Selects the soot Planck mean absorption coefficient model. Unrecognized labels map to `none` in the current helper. |
 | `@SchmidtNumber` | `double` | Positive scalar expected | `50` | Schmidt number used by the particle diffusion coefficient. |
@@ -832,7 +832,7 @@ These keys are marked as compulsory by the OpenSMOKE++ grammar for the dictionar
 
 ### Additional notes
 
-- When using `pah-dependent`, provide an explicit calibrated `@StickingCoefficientConstant`. In case of `pah-dependent` sticking coefficient must be set to `1.5e-11`. The current default is always `2e-3`. 
+- With `pah-dependent`, an absent `@StickingCoefficientConstant` defaults to `1.5e-11 kmol4/kg4` (the `2e-3` default applies to the `constant` model only). 
 
 ---
 
@@ -917,8 +917,8 @@ Dictionary MetalOxide
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
 | `@SolidName` | `string` | Label | `TiO2` | Solid product label used in summaries and diagnostics. |
-| `@SolidMolecularWeight` | measure | `kg/kmol` | `79.866 kg/kmol` | Molecular weight of one solid formula unit. |
-| `@SolidDensity` | measure | `kg/m3`, `g/cm3` | `4230 kg/m3` | Solid material density used for particle volume, diameter, collision kernels, and sintering. |
+| `@SolidMolecularWeight` | measure | any molar-mass unit (`kg/kmol`, `g/mol`, ...) | `79.866 kg/kmol` | Molecular weight of one solid formula unit. |
+| `@SolidDensity` | measure | any density unit | `4230 kg/m3` | Solid material density used for particle volume, diameter, collision kernels, and sintering. |
 | `@SolidFormulaUnitsPerPrecursor` | `double` | Positive scalar | `1` | Number of solid formula units produced per precursor molecule. |
 | `@GasStoichiometry` | `string` | `Species:coeff` or `Species=coeff` entries | empty | Explicit gas stoichiometry per precursor molecule. Negative coefficients consume gas species; positive coefficients produce gas species. Entries may be comma-separated, e.g. `H4O4TI:-1,H2O:2`. |
 | `@GasStoichiometryMassTolerance` | `double` | Non-negative scalar | `1e-3` | Relative tolerance used to validate gas/solid mass balance when gas stoichiometry is supplied. |
@@ -933,7 +933,7 @@ When `@GasConsumption true;`, `@GasStoichiometry` must include the precursor wit
 |---|---:|---|---:|---|
 | `@MinimumFormulaUnits` | `int` | Positive integer | `2` | Minimum number of solid formula units used by regularized particle geometry. |
 | `@NucleatedParticleFormulaUnits` | `int` | Positive integer | `5` | Number of solid formula units in a newly nucleated particle for the fixed-cluster nucleation path. |
-| `@MinimumNs` | measure | `#/m3`, `#/cm3` | `1e3 #/m3` | Minimum particle number density used by regularized property reconstruction. |
+| `@MinimumNs` | measure | any number-density unit (`#/m3`, `1/cm3`, ...) | `1e3 #/m3` | Minimum particle number density used by regularized property reconstruction. |
 | `@MinimumFv` | `double` | Non-negative scalar expected | `1e-16` | Minimum solid volume fraction used by regularized property reconstruction. |
 
 ### Sintering Controls
@@ -941,12 +941,12 @@ When `@GasConsumption true;`, `@GasStoichiometry` must include the precursor wit
 | Keyword | Type / units | Accepted values | Default | Effect |
 |---|---:|---|---:|---|
 | `@SinteringDeferred` | `bool` | `true`, `false` | `false` | If enabled, sintering is removed from the direct source vector and handled through `SinteringDeferredUpdate(dt)`. |
-| `@SinteringDpMinimum` | measure | `m`, `mm`, `nm` | `2e-9 m` | Minimum primary particle diameter for active sintering. |
-| `@SinteringTauMinimum` | measure | `s` | `1e-10 s` | Lower bound for the sintering time scale. |
-| `@SinteringKMaximum` | measure | `1/s` | `1e6 1/s` | Upper bound applied to the effective sintering relaxation rate. |
+| `@SinteringDpMinimum` | measure | any length unit | `2e-9 m` | Minimum primary particle diameter for active sintering. |
+| `@SinteringTauMinimum` | measure | any time unit | `1e-10 s` | Lower bound for the sintering time scale. |
+| `@SinteringKMaximum` | measure | any frequency unit | `1e6 1/s` | Upper bound applied to the effective sintering relaxation rate. |
 | `@As` | measure | `s,K,m` | `7.44e16 s,K,m` | Sintering pre-exponential factor in `tau_s = As * T^ns * dp^4 * exp(Ts/T)`. |
 | `@ns` | `double` | Scalar | `1` | Temperature exponent in the sintering time-scale law. |
-| `@Ts` | measure | `K` | `31000 K` | Sintering activation temperature used as `exp(Ts/T)`. |
+| `@Ts` | measure | any temperature-difference unit (`K`, ...) | `31000 K` | Sintering activation temperature used as `exp(Ts/T)`. |
 
 ### Transport and Diagnostics
 

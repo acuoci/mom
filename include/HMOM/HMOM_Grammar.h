@@ -42,7 +42,9 @@
  * @file HMOM_Grammar.h
  * @brief Typed dictionary grammar (dictionary-parser) for the HMOM configuration.
  *
- * Measures are read as value and units and converted by ParseConfig.
+ * Measures with a physical dimension are converted to SI by the library (any
+ * unit of that dimension is accepted). Kinetic constants whose units depend
+ * on other exponents are value and units, checked by ParseConfig.
  */
 
 namespace MOM
@@ -52,8 +54,9 @@ namespace MOM
 namespace HMOMKeys
 {
 using namespace OpenSMOKEpp::typed;
+namespace dim = OpenSMOKEpp::units::dim;
 
-/** @brief A measure: value followed by its units (converted by ParseConfig). */
+/** @brief A kinetic constant: value followed by its units label (checked by ParseConfig). */
 inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
 
 // Process and transport model switches.
@@ -80,13 +83,13 @@ inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt num
 inline constexpr auto SimplifiedPAHMass = Key<"@SimplifiedPAHMass">(Boolean(), "Simplified calculation of PAH mass, based on C atoms only (default: false)");
 
 // Particle material and surface-density parameters.
-inline constexpr auto SootDensity = Key<"@SootDensity">(Measure, "Density of soot particles (default: 1800 kg/m3)");
-inline constexpr auto SurfaceDensity = Key<"@SurfaceDensity">(Measure, "Surface density (default: 1.7e19 #/m2)");
+inline constexpr auto SootDensity = Key<"@SootDensity">(Quantity(dim::Density), "Density of soot particles (default: 1800 kg/m3)");
+inline constexpr auto SurfaceDensity = Key<"@SurfaceDensity">(Quantity(dim::Dimensionless / dim::Area), "Surface density (default: 1.7e19 #/m2)");
 inline constexpr auto SurfaceDensityCorrectionCoefficient = Key<"@SurfaceDensityCorrectionCoefficient">(Boolean(), "SurfaceDensityCorrectionCoefficient (default: false)");
 inline constexpr auto SurfaceDensityCorrectionCoefficientA1 = Key<"@SurfaceDensityCorrectionCoefficientA1">(Real(), "SurfaceDensityCorrectionCoefficientA1 (default: 12.65)");
 inline constexpr auto SurfaceDensityCorrectionCoefficientA2 = Key<"@SurfaceDensityCorrectionCoefficientA2">(Real(), "SurfaceDensityCorrectionCoefficientA2 (default: -0.00563 1/K)");
 inline constexpr auto SurfaceDensityCorrectionCoefficientB1 = Key<"@SurfaceDensityCorrectionCoefficientB1">(Real(), "SurfaceDensityCorrectionCoefficientB1 (default: -1.38 [-])");
-inline constexpr auto SurfaceDensityCorrectionCoefficientB2 = Key<"@SurfaceDensityCorrectionCoefficientB2">(Real(), "SurfaceDensityCorrectionCoefficientB2 (default: 0.00068)");
+inline constexpr auto SurfaceDensityCorrectionCoefficientB2 = Key<"@SurfaceDensityCorrectionCoefficientB2">(Real(), "SurfaceDensityCorrectionCoefficientB2 (default: 0.00069 1/K)");
 
 // Reaction 1: Soot-H + OH = Soot* + H2O
 inline constexpr auto A1f = Key<"@A1f">(Measure, "Frequency factor reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.72e1 cm3,mol,s)");
@@ -104,13 +107,13 @@ inline constexpr auto n2b = Key<"@n2b">(Real(), "Temperature exponent reaction 2
 inline constexpr auto E2f = Key<"@E2f">(Measure, "Activation energy reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 68.42 kJ/mol)");
 inline constexpr auto E2b = Key<"@E2b">(Measure, "Activation energy reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 25.46 kJ/mol)");
 
-// Reaction 3: Soot + H = Soot* + H
-inline constexpr auto A3f = Key<"@A3f">(Measure, "Frequency factor reaction 3 (forward): Soot + H = Soot* + H (default: 1.13e16 cm3,mol,s)");
-inline constexpr auto A3b = Key<"@A3b">(Measure, "Frequency factor reaction 3 (backward): Soot + H = Soot* + H (default: 4.17e13 cm3,mol,s)");
-inline constexpr auto n3f = Key<"@n3f">(Real(), "Temperature exponent reaction 3 (forward): Soot + H = Soot* + H (default: -0.06)");
-inline constexpr auto n3b = Key<"@n3b">(Real(), "Temperature exponent reaction 3 (backward): Soot + H = Soot* + H (default: 0.15)");
-inline constexpr auto E3f = Key<"@E3f">(Measure, "Activation energy reaction 3 (forward): Soot + H = Soot* + H (default: 476.05 kJ/mol)");
-inline constexpr auto E3b = Key<"@E3b">(Measure, "Activation energy reaction 3 (backward): Soot + H = Soot* + H (default: 0 kJ/mol)");
+// Reaction 3: Soot-H = Soot* + H
+inline constexpr auto A3f = Key<"@A3f">(Measure, "Frequency factor reaction 3 (forward): Soot-H = Soot* + H (default: 1.13e16 cm3,mol,s)");
+inline constexpr auto A3b = Key<"@A3b">(Measure, "Frequency factor reaction 3 (backward): Soot-H = Soot* + H (default: 4.17e13 cm3,mol,s)");
+inline constexpr auto n3f = Key<"@n3f">(Real(), "Temperature exponent reaction 3 (forward): Soot-H = Soot* + H (default: -0.06)");
+inline constexpr auto n3b = Key<"@n3b">(Real(), "Temperature exponent reaction 3 (backward): Soot-H = Soot* + H (default: 0.15)");
+inline constexpr auto E3f = Key<"@E3f">(Measure, "Activation energy reaction 3 (forward): Soot-H = Soot* + H (default: 476.05 kJ/mol)");
+inline constexpr auto E3b = Key<"@E3b">(Measure, "Activation energy reaction 3 (backward): Soot-H = Soot* + H (default: 0 kJ/mol)");
 
 // Reaction 4: Soot* + C2H2 => Soot-H
 inline constexpr auto A4 = Key<"@A4">(Measure, "Frequency factor reaction 4: Soot* + C2H2 => Soot-H (default: 2.52e9 cm3,mol,s)");
@@ -127,7 +130,7 @@ inline constexpr auto Efficiency6 = Key<"@Efficiency6">(Real(), "Efficiency reac
 
 // Sticking coefficient.
 inline constexpr auto StickingCoefficientModel = Key<"@StickingCoefficientModel">(Word(), "Sticking coefficient model: constant (default) | pah-dependent");
-inline constexpr auto StickingCoefficientConstant = Key<"@StickingCoefficientConstant">(Real(), "Sticking coefficient constant [-] (default: 2e-3 for constant model)");
+inline constexpr auto StickingCoefficientConstant = Key<"@StickingCoefficientConstant">(Real(), "Sticking coefficient constant: dimensionless for the constant model (default: 2e-3), in kmol4/kg4 for the pah-dependent model (default: 1.5e-11)");
 
 // Diagnostics.
 inline constexpr auto DebugMode = Key<"@DebugMode">(Boolean(), "Debug mode (default: false)");

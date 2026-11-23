@@ -42,7 +42,9 @@
  * @file ThreeEquations_Grammar.h
  * @brief Typed dictionary grammar (dictionary-parser) for the three equations configuration.
  *
- * Measures are read as value and units and converted by ParseConfig.
+ * Measures with a physical dimension are converted to SI by the library (any
+ * unit of that dimension is accepted). Kinetic constants whose units depend
+ * on other exponents are value and units, checked by ParseConfig.
  */
 
 namespace MOM
@@ -52,8 +54,9 @@ namespace MOM
 namespace ThreeEquationsKeys
 {
 using namespace OpenSMOKEpp::typed;
+namespace dim = OpenSMOKEpp::units::dim;
 
-/** @brief A measure: value followed by its units (converted by ParseConfig). */
+/** @brief A kinetic constant: value followed by its units label (checked by ParseConfig). */
 inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
 inline constexpr auto ThreeEquations = Key<"@ThreeEquations">(Boolean(), "Three equations model: on/off (default: true)").Compulsory();
 
@@ -77,7 +80,7 @@ inline constexpr auto PlanckCoefficient = Key<"@PlanckCoefficient">(Word(), "Cal
 inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt number (default: 50)");
 
 // Soot material properties.
-inline constexpr auto SootDensity = Key<"@SootDensity">(Measure, "Density of soot particles (default: 1800 kg/m3)");
+inline constexpr auto SootDensity = Key<"@SootDensity">(Quantity(dim::Density), "Density of soot particles (default: 1800 kg/m3)");
 inline constexpr auto SimplifiedPAHMass = Key<"@SimplifiedPAHMass">(Boolean(), "Simplified calculation of PAH mass, based on C atoms only (default: false)");
 
 // Collision enhancement factors.
@@ -87,7 +90,7 @@ inline constexpr auto epsCoagulation = Key<"@epsCoagulation">(Real(), "Collision
 inline constexpr auto CorrectionCoefficientPAHPAH = Key<"@CorrectionCoefficientPAHPAH">(Real(), "Correction coefficient for PAH-PAH nucleation kernel (from HMOM, default: 4.4)");
 
 // Numerical floor for regularized property calculation.
-inline constexpr auto MinimumNs = Key<"@MinimumNs">(Measure, "Minimum Ns for the calculation of soot properties (default: 1e6 #/m3)");
+inline constexpr auto MinimumNs = Key<"@MinimumNs">(Quantity(dim::NumberDensity), "Minimum Ns for the calculation of soot properties (default: 1e6 #/m3)");
 
 // Dimer concentration model.
 inline constexpr auto DimerModel = Key<"@DimerModel">(Word(), "Dimer concentration model (qssa-rodrigues)");

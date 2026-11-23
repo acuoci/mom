@@ -632,6 +632,60 @@ void checkMetalOxideRequiresExplicitGasStoichiometry()
 
 } // namespace
 
+void checkUnitsAndDictionaryDefaults()
+{
+    // Any unit of the right dimension is accepted (micrometre was not before)
+    {
+        auto dict = buildBrookesMossDictionary();
+        dict.measures["@SootParticleDiameter"] = {2.0, "um"};
+        auto cfg = MOM::BrookesMoss<MOM::BasicThermoData>::ParseConfig(dict.dictionary());
+        require(cfg.has_value(), "BrookesMoss ParseConfig rejected a diameter in um");
+        require(std::abs(cfg->soot_particle_diameter_m / 2.0e-6 - 1.) < 1.e-12, "BrookesMoss @SootParticleDiameter in um");
+    }
+
+    // A unit of the wrong dimension is rejected by the grammar
+    {
+        auto dict = buildThreeEquationsDictionary();
+        dict.measures["@SootDensity"] = {1.9, "K"};
+        bool rejected = false;
+        try
+        {
+            (void)MOM::ThreeEquations<MOM::BasicThermoData>::ParseConfig(dict.dictionary());
+        }
+        catch (const OpenSMOKEpp::DictionaryError&)
+        {
+            rejected = true;
+        }
+        require(rejected, "ThreeEquations accepted @SootDensity in K");
+    }
+
+    // BrookesMossHall: values written in the dictionary are kept, absent ones take
+    // the BM-Hall defaults (before, a value equal to the generic default was replaced)
+    {
+        auto dict = buildBrookesMossDictionary();
+        dict.strings["@NucleationModel"] = "BrookesMossHall";
+        dict.strings["@Benzene"] = "C2H2";
+        dict.strings["@PhenylRadical"] = "C2H2";
+        dict.measures["@SootParticleMolecularWeight"] = {144.0, "kg/kmol"};
+        dict.measures.erase("@Cgamma");
+        auto cfg = MOM::BrookesMoss<MOM::BasicThermoData>::ParseConfig(dict.dictionary());
+        require(cfg.has_value(), "BrookesMoss ParseConfig failed with BrookesMossHall");
+        requireNear(cfg->soot_particle_mw_kg_kmol, 144.0, "BM-Hall replaced an explicit @SootParticleMolecularWeight");
+        requireNear(cfg->cgamma, 9000.6, "BM-Hall default of an absent @Cgamma");
+        require(!cfg->apply_bmh_defaults, "ParseConfig must resolve the BM-Hall defaults");
+    }
+
+    // pah-dependent sticking: default constant 1.5e-11 kmol4/kg4
+    {
+        auto dict = buildThreeEquationsDictionary();
+        dict.strings["@StickingCoefficientModel"] = "pah-dependent";
+        dict.doubles.erase("@StickingCoefficientConstant");
+        auto cfg = MOM::ThreeEquations<MOM::BasicThermoData>::ParseConfig(dict.dictionary());
+        require(cfg.has_value(), "ThreeEquations ParseConfig failed with pah-dependent sticking");
+        require(cfg->sticking_coeff_constant == 1.5e-11, "pah-dependent default sticking constant");
+    }
+}
+
 int main()
 {
     try
@@ -645,6 +699,7 @@ int main()
         checkMetalOxideGasStoichiometrySetup();
         checkMetalOxideReporterLabels();
         checkMetalOxideRequiresExplicitGasStoichiometry();
+        checkUnitsAndDictionaryDefaults();
 
         std::cout << "[PASS] Dictionary parsing and setup paths for all MOM variants\n";
         return 0;

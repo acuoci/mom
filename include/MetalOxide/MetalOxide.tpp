@@ -1724,22 +1724,10 @@ MetalOxide<Thermo>::ParseConfig(DictType& dict)
         cfg.solid_name = view.get(k::SolidName);
 
     if (view.has(k::SolidMolecularWeight))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SolidMolecularWeight);
-        if (u == "kg/kmol") cfg.solid_molecular_weight_kg_kmol = v;
-        else return std::unexpected(
-            std::string{"@SolidMolecularWeight: allowed units: kg/kmol"});
-    }
+        cfg.solid_molecular_weight_kg_kmol = view.get(k::SolidMolecularWeight);
 
     if (view.has(k::SolidDensity))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SolidDensity);
-        if (u == "kg/m3")      cfg.solid_density_kg_m3 = v;
-        else if (u == "g/cm3") cfg.solid_density_kg_m3 = v * 1000.;
-        else return std::unexpected(std::string{"@SolidDensity: allowed units: kg/m3 | g/cm3"});
-    }
+        cfg.solid_density_kg_m3 = view.get(k::SolidDensity);
 
     if (view.has(k::SolidFormulaUnitsPerPrecursor))
         cfg.solid_formula_units_per_precursor = view.get(k::SolidFormulaUnitsPerPrecursor);
@@ -1821,30 +1809,13 @@ MetalOxide<Thermo>::ParseConfig(DictType& dict)
         cfg.sintering_deferred = view.get(k::SinteringDeferred);
 
     if (view.has(k::SinteringDpMinimum))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SinteringDpMinimum);
-        if (u == "m")        cfg.sintering_dp_min_m = v;
-        else if (u == "mm")  cfg.sintering_dp_min_m = v * 1.e-3;
-        else if (u == "nm")  cfg.sintering_dp_min_m = v * 1.e-9;
-        else return std::unexpected(std::string{"@SinteringDpMinimum: allowed units: m | mm | nm"});
-    }
+        cfg.sintering_dp_min_m = view.get(k::SinteringDpMinimum);
 
     if (view.has(k::SinteringTauMinimum))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SinteringTauMinimum);
-        if (u != "s") return std::unexpected(std::string{"@SinteringTauMinimum: allowed units: s"});
-        cfg.sintering_tau_min_s = v;
-    }
+        cfg.sintering_tau_min_s = view.get(k::SinteringTauMinimum);
 
     if (view.has(k::SinteringKMaximum))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SinteringKMaximum);
-        if (u != "1/s") return std::unexpected(std::string{"@SinteringKMaximum: allowed units: 1/s"});
-        cfg.sintering_k_max_per_s = v;
-    }
+        cfg.sintering_k_max_per_s = view.get(k::SinteringKMaximum);
 
     if (view.has(k::As))
     {
@@ -1855,12 +1826,7 @@ MetalOxide<Thermo>::ParseConfig(DictType& dict)
     }
 
     if (view.has(k::Ts))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Ts);
-        if (u != "K") return std::unexpected(std::string{"@Ts: allowed units: K"});
-        cfg.sintering_Ts_K = v;
-    }
+        cfg.sintering_Ts_K = view.get(k::Ts);
 
     if (view.has(k::ns))
         cfg.sintering_ns = view.get(k::ns);
@@ -1869,13 +1835,7 @@ MetalOxide<Thermo>::ParseConfig(DictType& dict)
         cfg.schmidt_number = view.get(k::SchmidtNumber);
 
     if (view.has(k::MinimumNs))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::MinimumNs);
-        if (u == "#/m3")       cfg.ns_minimum_per_m3 = v;
-        else if (u == "#/cm3") cfg.ns_minimum_per_m3 = v * 1.e6;
-        else return std::unexpected(std::string{"@MinimumNs: allowed units: #/m3 | #/cm3"});
-    }
+        cfg.ns_minimum_per_m3 = view.get(k::MinimumNs);
 
     if (view.has(k::MinimumFv))
         cfg.fv_minimum = view.get(k::MinimumFv);

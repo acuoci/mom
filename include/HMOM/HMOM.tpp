@@ -1779,23 +1779,10 @@ HMOM<Thermo>::ParseConfig(DictType& dict)
         cfg.schmidt_number = view.get(k::SchmidtNumber);
 
     if (view.has(k::SootDensity))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SootDensity);
-        if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
-        else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
-        else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
-    }
+        cfg.soot_density_kg_m3 = view.get(k::SootDensity);
 
     if (view.has(k::SurfaceDensity))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SurfaceDensity);
-        if (u == "#/m2")       cfg.surface_density_per_m2 = v;
-        else if (u == "#/cm2") cfg.surface_density_per_m2 = v * 1.e4;
-        else if (u == "#/mm2") cfg.surface_density_per_m2 = v * 1.e6;
-        else return std::unexpected(std::string{"@SurfaceDensity: allowed units: #/m2 | #/cm2 | #/mm2"});
-    }
+        cfg.surface_density_per_m2 = view.get(k::SurfaceDensity);
 
     if (view.has(k::SurfaceDensityCorrectionCoefficient))
         cfg.surface_density_correction = view.get(k::SurfaceDensityCorrectionCoefficient);
@@ -1872,6 +1859,8 @@ HMOM<Thermo>::ParseConfig(DictType& dict)
 
     if (view.has(k::StickingCoefficientConstant))
         cfg.sticking_coeff_constant = view.get(k::StickingCoefficientConstant);
+    else if (cfg.sticking_model == "pah-dependent")
+        cfg.sticking_coeff_constant = 1.5e-11; // kmol4/kg4 (before, 2e-3, the default of the constant model)
 
     if (view.has(k::DebugMode))
         cfg.debug_mode = view.get(k::DebugMode);

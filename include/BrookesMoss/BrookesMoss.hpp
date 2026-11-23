@@ -165,6 +165,12 @@ public:
         double talpha2_bmh   = 6390.;                   //!< Nucleation activation temp.  [K]
         double comega2_bmh   = 8903.51;                 //!< Oxidation pre-exponential    [kg*m/kmol/s/sqrt(K)]
         double tomega2_bmh   = 19778;                   //!< Oxidation activation temp.   [K]
+
+        //! When true, ApplyConfig replaces soot_particle_mw_kg_kmol, cgamma and
+        //! eta_coll by the BrookesMossHall values (1200, 9000.6, 0.13) if they
+        //! equal the defaults above. ParseConfig applies those values only to the
+        //! keywords absent from the dictionary, and sets this to false.
+        bool apply_bmh_defaults = true;
         
     };
 

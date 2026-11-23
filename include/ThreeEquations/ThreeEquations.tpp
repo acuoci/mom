@@ -1328,13 +1328,7 @@ ThreeEquations<Thermo>::ParseConfig(DictType& dict)
         cfg.gas_consumption = view.get(k::GasConsumption);
 
     if (view.has(k::SootDensity))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SootDensity);
-        if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
-        else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
-        else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
-    }
+        cfg.soot_density_kg_m3 = view.get(k::SootDensity);
 
     if (view.has(k::RadiativeHeatTransfer))
         cfg.radiative_heat_transfer = view.get(k::RadiativeHeatTransfer);
@@ -1346,13 +1340,7 @@ ThreeEquations<Thermo>::ParseConfig(DictType& dict)
         cfg.schmidt_number = view.get(k::SchmidtNumber);
 
     if (view.has(k::MinimumNs))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::MinimumNs);
-        if (u == "#/m3")       cfg.ns_minimum_per_m3 = v;
-        else if (u == "#/cm3") cfg.ns_minimum_per_m3 = v * 1.e6;
-        else return std::unexpected(std::string{"@MinimumNs: allowed units: #/m3 | #/cm3"});
-    }
+        cfg.ns_minimum_per_m3 = view.get(k::MinimumNs);
 
     if (view.has(k::DimerModel))
     {
@@ -1372,6 +1360,8 @@ ThreeEquations<Thermo>::ParseConfig(DictType& dict)
 
     if (view.has(k::StickingCoefficientConstant))
         cfg.sticking_coeff_constant = view.get(k::StickingCoefficientConstant);
+    else if (cfg.sticking_model == "pah-dependent")
+        cfg.sticking_coeff_constant = 1.5e-11; // kmol4/kg4 (before, 2e-3, the default of the constant model)
 
     if (view.has(k::CorrectionCoefficientPAHPAH))
         cfg.correction_coeff_pah_pah = view.get(k::CorrectionCoefficientPAHPAH);

@@ -716,7 +716,7 @@ private:
     ClosureModel closure_model_ = ClosureModel::Monodisperse;
 
     // -- Sintering parameters ---------------------------------------------------
-    double As_ = 7.44e16; //!< sintering frequency factor [1/s/K]
+    double As_ = 7.44e16; //!< sintering time prefactor [s/K^ns/m^4]
     double ns_ = 1.0;     //!< temperature exponent [-]
     double Ts_ = 31000.;  //!< activation temperature [K]
 

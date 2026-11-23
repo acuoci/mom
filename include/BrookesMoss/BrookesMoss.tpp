@@ -864,13 +864,17 @@ void BrookesMoss<Thermo>::ApplyConfig(const Config& cfg)
     double cgamma           = cfg.cgamma;
     double eta_coll         = cfg.eta_coll;
 
-    // BM-Hall defaults matching the string-based setters.
-    if (is_bmh_nucleation && soot_particle_mw == defaults.soot_particle_mw_kg_kmol)
-        soot_particle_mw = 1200.;
-    if (is_bmh_active && cgamma == defaults.cgamma)
-        cgamma = 9000.6;
-    if (is_bmh_oxidation && eta_coll == defaults.eta_coll)
-        eta_coll = 0.13;
+    // BM-Hall defaults matching the string-based setters (not for a dictionary,
+    // where ParseConfig applies them only to absent keywords)
+    if (cfg.apply_bmh_defaults)
+    {
+        if (is_bmh_nucleation && soot_particle_mw == defaults.soot_particle_mw_kg_kmol)
+            soot_particle_mw = 1200.;
+        if (is_bmh_active && cgamma == defaults.cgamma)
+            cgamma = 9000.6;
+        if (is_bmh_oxidation && eta_coll == defaults.eta_coll)
+            eta_coll = 0.13;
+    }
 
     // -- Gas species -------------------------------------------------------
     this->SetPrecursors(cfg.precursors_species);
@@ -983,32 +987,13 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
         cfg.gas_consumption = view.get(k::GasConsumption);
 
     if (view.has(k::SootDensity))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SootDensity);
-        if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
-        else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
-        else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
-    }
+        cfg.soot_density_kg_m3 = view.get(k::SootDensity);
 
     if (view.has(k::SootParticleDiameter))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SootParticleDiameter);
-        if (u == "m")       cfg.soot_particle_diameter_m = v;
-        else if (u == "mm") cfg.soot_particle_diameter_m = v * 1.e-3;
-        else if (u == "nm") cfg.soot_particle_diameter_m = v * 1.e-9;
-        else return std::unexpected(std::string{"@SootParticleDiameter: allowed units: m | mm | nm"});
-    }
+        cfg.soot_particle_diameter_m = view.get(k::SootParticleDiameter);
 
     if (view.has(k::SootParticleMolecularWeight))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::SootParticleMolecularWeight);
-        if (u == "kg/kmol" || u == "g/mol") cfg.soot_particle_mw_kg_kmol = v;
-        else return std::unexpected(std::string{
-            "@SootParticleMolecularWeight: allowed units: kg/kmol | g/mol"});
-    }
+        cfg.soot_particle_mw_kg_kmol = view.get(k::SootParticleMolecularWeight);
 
     if (view.has(k::RadiativeHeatTransfer))
         cfg.radiative_heat_transfer = view.get(k::RadiativeHeatTransfer);
@@ -1020,13 +1005,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
         cfg.schmidt_number = view.get(k::SchmidtNumber);
 
     if (view.has(k::NsNorm))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::NsNorm);
-        if (u == "#/m3")       cfg.ns_norm = v;
-        else if (u == "#/cm3") cfg.ns_norm = v * 1.e6;
-        else return std::unexpected(std::string{"@NsNorm: allowed units: #/m3 | #/cm3"});
-    }
+        cfg.ns_norm = view.get(k::NsNorm);
 
     if (view.has(k::Calpha))
     {
@@ -1037,12 +1016,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     }
 
     if (view.has(k::Talpha))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Talpha);
-        if (u != "K") return std::unexpected(std::string{"@Talpha: allowed units: K"});
-        cfg.talpha = v;
-    }
+        cfg.talpha = view.get(k::Talpha);
 
     if (view.has(k::Cbeta)) cfg.cbeta = view.get(k::Cbeta);
 
@@ -1055,12 +1029,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     }
 
     if (view.has(k::Tgamma))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Tgamma);
-        if (u != "K") return std::unexpected(std::string{"@Tgamma: allowed units: K"});
-        cfg.tgamma = v;
-    }
+        cfg.tgamma = view.get(k::Tgamma);
 
     if (view.has(k::Comega))
     {
@@ -1088,12 +1057,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     }
 
     if (view.has(k::Talpha1))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Talpha1);
-        if (u != "K") return std::unexpected(std::string{"@Talpha1: allowed units: K"});
-        cfg.talpha1_bmh = v;
-    }      
+        cfg.talpha1_bmh = view.get(k::Talpha1);
 
     if (view.has(k::Calpha2))
     {
@@ -1105,12 +1069,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     }    
 
     if (view.has(k::Talpha2))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Talpha2);
-        if (u != "K") return std::unexpected(std::string{"@Talpha2: allowed units: K"});
-        cfg.talpha2_bmh = v;
-    }    
+        cfg.talpha2_bmh = view.get(k::Talpha2);
 
     if (view.has(k::Comega2))
     {
@@ -1122,12 +1081,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     }        
     
     if (view.has(k::Tomega2))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Tomega2);
-        if (u != "K") return std::unexpected(std::string{"@Tomega2: allowed units: K"});
-        cfg.tomega2_bmh = v;
-    }
+        cfg.tomega2_bmh = view.get(k::Tomega2);
 
     if (view.has(k::DebugMode))
         cfg.debug_mode = view.get(k::DebugMode);
@@ -1141,6 +1095,20 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
         if (!view.has(k::PhenylRadical))
             return std::unexpected(std::string{
                 "@PhenylRadical is required when @NucleationModel or @OxidationModel is BrookesMossHall"});
+    }
+
+    // BM-Hall values of the keywords absent from the dictionary (before, values
+    // written explicitly were also replaced when they equalled the defaults)
+    {
+        const bool bmh_nucleation = cfg.nucleation_model == NucleationModel::Extended;
+        const bool bmh_oxidation  = cfg.oxidation_model  == OxidationModel::Extended;
+        if (bmh_nucleation && !view.has(k::SootParticleMolecularWeight))
+            cfg.soot_particle_mw_kg_kmol = 1200.;
+        if ((bmh_nucleation || bmh_oxidation) && !view.has(k::Cgamma))
+            cfg.cgamma = 9000.6;
+        if (bmh_oxidation && !view.has(k::EtaColl))
+            cfg.eta_coll = 0.13;
+        cfg.apply_bmh_defaults = false;
     }
 
     return cfg;
