@@ -1282,31 +1282,31 @@ template <typename DictType>
 std::expected<typename ThreeEquations<Thermo>::Config, std::string>
 ThreeEquations<Thermo>::ParseConfig(DictType& dict)
 {
-    ThreeEquations_Grammar grammar;
-    dict.SetGrammar(grammar);
+    namespace k = ThreeEquationsKeys;
+    const auto view = OpenSMOKEpp::typed::attach<ThreeEquations_Grammar>(dict);
 
     Config cfg;
 
-    if (dict.CheckOption("@ThreeEquations"))
-        dict.ReadBool("@ThreeEquations", cfg.is_active);
+    if (view.has(k::ThreeEquations))
+        cfg.is_active = view.get(k::ThreeEquations);
 
-    if (dict.CheckOption("@NucleationModel"))
-        { int _tmp; dict.ReadInt("@NucleationModel",    _tmp); cfg.nucleation_model    = static_cast<NucleationModel>(_tmp);    }
-    if (dict.CheckOption("@SurfaceGrowthModel"))
-        { int _tmp; dict.ReadInt("@SurfaceGrowthModel", _tmp); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
-    if (dict.CheckOption("@OxidationModel"))
-        { int _tmp; dict.ReadInt("@OxidationModel",     _tmp); cfg.oxidation_model      = static_cast<OxidationModel>(_tmp);     }
-    if (dict.CheckOption("@CondensationModel"))
-        { int _tmp; dict.ReadInt("@CondensationModel",  _tmp); cfg.condensation_model   = static_cast<CondensationModel>(_tmp);  }
-    if (dict.CheckOption("@CoagulationModel"))
-        { int _tmp; dict.ReadInt("@CoagulationModel",   _tmp); cfg.coagulation_model    = static_cast<CoagulationModel>(_tmp);   }
-    if (dict.CheckOption("@ThermophoreticModel"))
-        { int _tmp; dict.ReadInt("@ThermophoreticModel", _tmp); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
+    if (view.has(k::NucleationModel))
+        { const int _tmp = view.get(k::NucleationModel); cfg.nucleation_model    = static_cast<NucleationModel>(_tmp);    }
+    if (view.has(k::SurfaceGrowthModel))
+        { const int _tmp = view.get(k::SurfaceGrowthModel); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
+    if (view.has(k::OxidationModel))
+        { const int _tmp = view.get(k::OxidationModel); cfg.oxidation_model      = static_cast<OxidationModel>(_tmp);     }
+    if (view.has(k::CondensationModel))
+        { const int _tmp = view.get(k::CondensationModel); cfg.condensation_model   = static_cast<CondensationModel>(_tmp);  }
+    if (view.has(k::CoagulationModel))
+        { const int _tmp = view.get(k::CoagulationModel); cfg.coagulation_model    = static_cast<CoagulationModel>(_tmp);   }
+    if (view.has(k::ThermophoreticModel))
+        { const int _tmp = view.get(k::ThermophoreticModel); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
 
-    if (dict.CheckOption("@SurfaceChemistryModel"))
+    if (view.has(k::SurfaceChemistryModel))
     {
         std::string m;
-        dict.ReadString("@SurfaceChemistryModel", m);
+        m = view.get(k::SurfaceChemistryModel);
         if (m != "rcpah" && m != "hmom" &&
             m != "RCPAH" && m != "HMOM" &&
             m != "rc-pah" && m != "RC-PAH")
@@ -1315,69 +1315,69 @@ ThreeEquations<Thermo>::ParseConfig(DictType& dict)
         cfg.surface_chemistry_model = m;
     }
 
-    if (dict.CheckOption("@SimplifiedPAHMass"))
-        dict.ReadBool("@SimplifiedPAHMass", cfg.simplified_pah_mass);
+    if (view.has(k::SimplifiedPAHMass))
+        cfg.simplified_pah_mass = view.get(k::SimplifiedPAHMass);
 
-    if (dict.CheckOption("@PAH"))
-        dict.ReadString("@PAH", cfg.pah_species);
+    if (view.has(k::PAH))
+        cfg.pah_species = view.get(k::PAH);
 
-    if (dict.CheckOption("@GasClosureDummySpecies"))
-        dict.ReadString("@GasClosureDummySpecies", cfg.gas_closure_dummy_species);
+    if (view.has(k::GasClosureDummySpecies))
+        cfg.gas_closure_dummy_species = view.get(k::GasClosureDummySpecies);
 
-    if (dict.CheckOption("@GasConsumption"))
-        dict.ReadBool("@GasConsumption", cfg.gas_consumption);
+    if (view.has(k::GasConsumption))
+        cfg.gas_consumption = view.get(k::GasConsumption);
 
-    if (dict.CheckOption("@SootDensity"))
+    if (view.has(k::SootDensity))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SootDensity", v, u);
+        std::tie(v, u) = view.get(k::SootDensity);
         if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
         else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
         else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
     }
 
-    if (dict.CheckOption("@RadiativeHeatTransfer"))
-        dict.ReadBool("@RadiativeHeatTransfer", cfg.radiative_heat_transfer);
+    if (view.has(k::RadiativeHeatTransfer))
+        cfg.radiative_heat_transfer = view.get(k::RadiativeHeatTransfer);
 
-    if (dict.CheckOption("@PlanckCoefficient"))
-        dict.ReadString("@PlanckCoefficient", cfg.planck_coefficient);
+    if (view.has(k::PlanckCoefficient))
+        cfg.planck_coefficient = view.get(k::PlanckCoefficient);
 
-    if (dict.CheckOption("@SchmidtNumber"))
-        dict.ReadDouble("@SchmidtNumber", cfg.schmidt_number);
+    if (view.has(k::SchmidtNumber))
+        cfg.schmidt_number = view.get(k::SchmidtNumber);
 
-    if (dict.CheckOption("@MinimumNs"))
+    if (view.has(k::MinimumNs))
     {
         double v; std::string u;
-        dict.ReadMeasure("@MinimumNs", v, u);
+        std::tie(v, u) = view.get(k::MinimumNs);
         if (u == "#/m3")       cfg.ns_minimum_per_m3 = v;
         else if (u == "#/cm3") cfg.ns_minimum_per_m3 = v * 1.e6;
         else return std::unexpected(std::string{"@MinimumNs: allowed units: #/m3 | #/cm3"});
     }
 
-    if (dict.CheckOption("@DimerModel"))
+    if (view.has(k::DimerModel))
     {
         std::string m;
-        dict.ReadString("@DimerModel", m);
+        m = view.get(k::DimerModel);
         if (m != "qssa-rodrigues")
             return std::unexpected(std::string{"@DimerModel: allowed: qssa-rodrigues"});
         cfg.dimer_model = m;
     }
 
-    if (dict.CheckOption("@epsNucleation"))   dict.ReadDouble("@epsNucleation",   cfg.eps_nucleation);
-    if (dict.CheckOption("@epsCondensation")) dict.ReadDouble("@epsCondensation", cfg.eps_condensation);
-    if (dict.CheckOption("@epsCoagulation"))  dict.ReadDouble("@epsCoagulation",  cfg.eps_coagulation);
+    if (view.has(k::epsNucleation))   cfg.eps_nucleation = view.get(k::epsNucleation);
+    if (view.has(k::epsCondensation)) cfg.eps_condensation = view.get(k::epsCondensation);
+    if (view.has(k::epsCoagulation))  cfg.eps_coagulation = view.get(k::epsCoagulation);
 
-    if (dict.CheckOption("@StickingCoefficientModel"))
-        dict.ReadString("@StickingCoefficientModel", cfg.sticking_model);
+    if (view.has(k::StickingCoefficientModel))
+        cfg.sticking_model = view.get(k::StickingCoefficientModel);
 
-    if (dict.CheckOption("@StickingCoefficientConstant"))
-        dict.ReadDouble("@StickingCoefficientConstant", cfg.sticking_coeff_constant);
+    if (view.has(k::StickingCoefficientConstant))
+        cfg.sticking_coeff_constant = view.get(k::StickingCoefficientConstant);
 
-    if (dict.CheckOption("@CorrectionCoefficientPAHPAH"))
-        dict.ReadDouble("@CorrectionCoefficientPAHPAH", cfg.correction_coeff_pah_pah);
+    if (view.has(k::CorrectionCoefficientPAHPAH))
+        cfg.correction_coeff_pah_pah = view.get(k::CorrectionCoefficientPAHPAH);
 
-    if (dict.CheckOption("@DebugMode"))
-        dict.ReadBool("@DebugMode", cfg.debug_mode);
+    if (view.has(k::DebugMode))
+        cfg.debug_mode = view.get(k::DebugMode);
 
     return cfg;
 }

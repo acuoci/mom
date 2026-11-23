@@ -36,30 +36,171 @@
 #ifndef MOM_HMOM_Grammar_H
 #define MOM_HMOM_Grammar_H
 
-#include "Dictionary.h"
-#include "DictionaryManager.h"
-#include "DictionaryGrammar.h"
-#include "DictionaryKeyWord.h"
+#include "DictionaryTyped.h"
 
 /**
  * @file HMOM_Grammar.h
- * @brief OpenSMOKE++ dictionary grammar for HMOM configuration.
+ * @brief Typed dictionary grammar (dictionary-parser) for the HMOM configuration.
+ *
+ * Measures are read as value and units and converted by ParseConfig.
  */
 
 namespace MOM
 {
 
-/**
- * @class HMOM_Grammar
- * @brief Defines dictionary keywords accepted by the HMOM variant.
- */
-class HMOM_Grammar : public OpenSMOKEpp::DictionaryGrammar
+/** @brief Keywords accepted by the HMOM variant. */
+namespace HMOMKeys
 {
-protected:
+using namespace OpenSMOKEpp::typed;
 
-    /** @brief Registers HMOM dictionary keywords and their value types. */
-    virtual void DefineRules();
+/** @brief A measure: value followed by its units (converted by ParseConfig). */
+inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
+
+// Process and transport model switches.
+inline constexpr auto HMOM = Key<"@HMOM">(Boolean(), "Hybrid Method of Moments: on/off (default: true)").Compulsory();
+inline constexpr auto NucleationModel = Key<"@NucleationModel">(Integer(), "Nucleation model: 0=off, 1=on (default: 1)");
+inline constexpr auto SurfaceGrowthModel = Key<"@SurfaceGrowthModel">(Integer(), "Surface growth model: 0=off, 1=on (default: 1)");
+inline constexpr auto OxidationModel = Key<"@OxidationModel">(Integer(), "Oxidation model: 0=off, 1=on (default: 1)");
+inline constexpr auto CondensationModel = Key<"@CondensationModel">(Integer(), "Condensation model: 0=off, 1=on (default: 1)");
+inline constexpr auto CoagulationModel = Key<"@CoagulationModel">(Integer(), "Coagulation model: 0=off, 1=on (default: 1)");
+inline constexpr auto ContinuousCoagulationModel = Key<"@ContinuousCoagulationModel">(Integer(), "Continuous coagulation model: 0=off, 1=on (default: 1)");
+inline constexpr auto ThermophoreticModel = Key<"@ThermophoreticModel">(Integer(), "Thermophoretic model: 0=off, 1=on (default: 1)");
+
+// Geometry and PAH precursor configuration.
+inline constexpr auto FractalDiameterModel = Key<"@FractalDiameterModel">(Integer(), "Fractal diameter model: 0=off, 1=on (default: 1)");
+inline constexpr auto CollisionDiameterModel = Key<"@CollisionDiameterModel">(Integer(), "Collision diameter model: 1 or 2 (default: 2)");
+inline constexpr auto PAH = Key<"@PAH">(Word(), "Species to be assumed as PAH (example: @PAH C10H8;)");
+
+// Gas-phase coupling and radiative/transport options.
+inline constexpr auto GasConsumption = Key<"@GasConsumption">(Boolean(), "Consumption (and formation) of gaseous species is accounted for (default: true)");
+inline constexpr auto GasClosureDummySpecies = Key<"@GasClosureDummySpecies">(Word(), "Species to be assumed as gaseous dummy species (example: @GasClosureDummySpecies N2;)").Compulsory();
+inline constexpr auto RadiativeHeatTransfer = Key<"@RadiativeHeatTransfer">(Boolean(), "Radiative heat transfer (default: true)");
+inline constexpr auto PlanckCoefficient = Key<"@PlanckCoefficient">(Word(), "Calculation of Planck Coefficient: Smooke (default) | Kent | Sazhin | none");
+inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt number (default: 50)");
+inline constexpr auto SimplifiedPAHMass = Key<"@SimplifiedPAHMass">(Boolean(), "Simplified calculation of PAH mass, based on C atoms only (default: false)");
+
+// Particle material and surface-density parameters.
+inline constexpr auto SootDensity = Key<"@SootDensity">(Measure, "Density of soot particles (default: 1800 kg/m3)");
+inline constexpr auto SurfaceDensity = Key<"@SurfaceDensity">(Measure, "Surface density (default: 1.7e19 #/m2)");
+inline constexpr auto SurfaceDensityCorrectionCoefficient = Key<"@SurfaceDensityCorrectionCoefficient">(Boolean(), "SurfaceDensityCorrectionCoefficient (default: false)");
+inline constexpr auto SurfaceDensityCorrectionCoefficientA1 = Key<"@SurfaceDensityCorrectionCoefficientA1">(Real(), "SurfaceDensityCorrectionCoefficientA1 (default: 12.65)");
+inline constexpr auto SurfaceDensityCorrectionCoefficientA2 = Key<"@SurfaceDensityCorrectionCoefficientA2">(Real(), "SurfaceDensityCorrectionCoefficientA2 (default: -0.00563 1/K)");
+inline constexpr auto SurfaceDensityCorrectionCoefficientB1 = Key<"@SurfaceDensityCorrectionCoefficientB1">(Real(), "SurfaceDensityCorrectionCoefficientB1 (default: -1.38 [-])");
+inline constexpr auto SurfaceDensityCorrectionCoefficientB2 = Key<"@SurfaceDensityCorrectionCoefficientB2">(Real(), "SurfaceDensityCorrectionCoefficientB2 (default: 0.00068)");
+
+// Reaction 1: Soot-H + OH = Soot* + H2O
+inline constexpr auto A1f = Key<"@A1f">(Measure, "Frequency factor reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.72e1 cm3,mol,s)");
+inline constexpr auto A1b = Key<"@A1b">(Measure, "Frequency factor reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 6.44e-1 cm3,mol,s)");
+inline constexpr auto n1f = Key<"@n1f">(Real(), "Temperature exponent reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 3.33)");
+inline constexpr auto n1b = Key<"@n1b">(Real(), "Temperature exponent reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 3.79)");
+inline constexpr auto E1f = Key<"@E1f">(Measure, "Activation energy reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.09 kJ/mol)");
+inline constexpr auto E1b = Key<"@E1b">(Measure, "Activation energy reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 27.96 kJ/mol)");
+
+// Reaction 2: Soot-H + H = Soot* + H2
+inline constexpr auto A2f = Key<"@A2f">(Measure, "Frequency factor reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 1e8 cm3,mol,s)");
+inline constexpr auto A2b = Key<"@A2b">(Measure, "Frequency factor reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 8.68e4 cm3,mol,s)");
+inline constexpr auto n2f = Key<"@n2f">(Real(), "Temperature exponent reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 1.80)");
+inline constexpr auto n2b = Key<"@n2b">(Real(), "Temperature exponent reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 2.36)");
+inline constexpr auto E2f = Key<"@E2f">(Measure, "Activation energy reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 68.42 kJ/mol)");
+inline constexpr auto E2b = Key<"@E2b">(Measure, "Activation energy reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 25.46 kJ/mol)");
+
+// Reaction 3: Soot + H = Soot* + H
+inline constexpr auto A3f = Key<"@A3f">(Measure, "Frequency factor reaction 3 (forward): Soot + H = Soot* + H (default: 1.13e16 cm3,mol,s)");
+inline constexpr auto A3b = Key<"@A3b">(Measure, "Frequency factor reaction 3 (backward): Soot + H = Soot* + H (default: 4.17e13 cm3,mol,s)");
+inline constexpr auto n3f = Key<"@n3f">(Real(), "Temperature exponent reaction 3 (forward): Soot + H = Soot* + H (default: -0.06)");
+inline constexpr auto n3b = Key<"@n3b">(Real(), "Temperature exponent reaction 3 (backward): Soot + H = Soot* + H (default: 0.15)");
+inline constexpr auto E3f = Key<"@E3f">(Measure, "Activation energy reaction 3 (forward): Soot + H = Soot* + H (default: 476.05 kJ/mol)");
+inline constexpr auto E3b = Key<"@E3b">(Measure, "Activation energy reaction 3 (backward): Soot + H = Soot* + H (default: 0 kJ/mol)");
+
+// Reaction 4: Soot* + C2H2 => Soot-H
+inline constexpr auto A4 = Key<"@A4">(Measure, "Frequency factor reaction 4: Soot* + C2H2 => Soot-H (default: 2.52e9 cm3,mol,s)");
+inline constexpr auto n4 = Key<"@n4">(Real(), "Temperature exponent reaction 4: Soot* + C2H2 => Soot-H (default: 1.10)");
+inline constexpr auto E4 = Key<"@E4">(Measure, "Activation energy reaction 4: Soot* + C2H2 => Soot-H (default: 17.13 kJ/mol)");
+
+// Reaction 5: Soot* + O2 => Soot-H + 2CO
+inline constexpr auto A5 = Key<"@A5">(Measure, "Frequency factor reaction 5: Soot* + O2 => Soot-H + 2CO (default: 2.20e12 cm3,mol,s)");
+inline constexpr auto n5 = Key<"@n5">(Real(), "Temperature exponent reaction 5: Soot* + O2 => Soot-H + 2CO (default: 0)");
+inline constexpr auto E5 = Key<"@E5">(Measure, "Activation energy reaction 5: Soot* + O2 => Soot-H + 2CO (default: 31.38 kJ/mol)");
+
+// Reaction 6: Soot-H + OH => Soot-H + CO
+inline constexpr auto Efficiency6 = Key<"@Efficiency6">(Real(), "Efficiency reaction 6: Soot-H + OH => Soot-H + CO (default: 0.13)");
+
+// Sticking coefficient.
+inline constexpr auto StickingCoefficientModel = Key<"@StickingCoefficientModel">(Word(), "Sticking coefficient model: constant (default) | pah-dependent");
+inline constexpr auto StickingCoefficientConstant = Key<"@StickingCoefficientConstant">(Real(), "Sticking coefficient constant [-] (default: 2e-3 for constant model)");
+
+// Diagnostics.
+inline constexpr auto DebugMode = Key<"@DebugMode">(Boolean(), "Debug mode (default: false)");
+
+// namespace MOM
+} // namespace HMOMKeys
+
+/**
+ * @struct HMOM_Grammar
+ * @brief Typed grammar of the dictionary keywords accepted by the HMOM variant.
+ */
+struct HMOM_Grammar : OpenSMOKEpp::typed::Grammar<HMOM_Grammar>
+{
+    static constexpr std::string_view display_name = "HMOM";
+
+    static constexpr auto keys = []
+    {
+        namespace k = HMOMKeys;
+        return OpenSMOKEpp::typed::Keys(k::HMOM,
+                                        k::NucleationModel,
+                                        k::SurfaceGrowthModel,
+                                        k::OxidationModel,
+                                        k::CondensationModel,
+                                        k::CoagulationModel,
+                                        k::ContinuousCoagulationModel,
+                                        k::ThermophoreticModel,
+                                        k::FractalDiameterModel,
+                                        k::CollisionDiameterModel,
+                                        k::PAH,
+                                        k::GasConsumption,
+                                        k::GasClosureDummySpecies,
+                                        k::RadiativeHeatTransfer,
+                                        k::PlanckCoefficient,
+                                        k::SchmidtNumber,
+                                        k::SimplifiedPAHMass,
+                                        k::SootDensity,
+                                        k::SurfaceDensity,
+                                        k::SurfaceDensityCorrectionCoefficient,
+                                        k::SurfaceDensityCorrectionCoefficientA1,
+                                        k::SurfaceDensityCorrectionCoefficientA2,
+                                        k::SurfaceDensityCorrectionCoefficientB1,
+                                        k::SurfaceDensityCorrectionCoefficientB2,
+                                        k::A1f,
+                                        k::A1b,
+                                        k::n1f,
+                                        k::n1b,
+                                        k::E1f,
+                                        k::E1b,
+                                        k::A2f,
+                                        k::A2b,
+                                        k::n2f,
+                                        k::n2b,
+                                        k::E2f,
+                                        k::E2b,
+                                        k::A3f,
+                                        k::A3b,
+                                        k::n3f,
+                                        k::n3b,
+                                        k::E3f,
+                                        k::E3b,
+                                        k::A4,
+                                        k::n4,
+                                        k::E4,
+                                        k::A5,
+                                        k::n5,
+                                        k::E5,
+                                        k::Efficiency6,
+                                        k::StickingCoefficientModel,
+                                        k::StickingCoefficientConstant,
+                                        k::DebugMode);
+    }();
 };
+
 } // namespace MOM
 
 #endif // MOM_HMOM_Grammar_H

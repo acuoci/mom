@@ -33,32 +33,118 @@
 |                                                                         |
 \*-----------------------------------------------------------------------*/
 
-#ifndef MOM_METALOXIDE_GRAMMAR_H
-#define MOM_METALOXIDE_GRAMMAR_H
+#ifndef MOM_MetalOxide_Grammar_H
+#define MOM_MetalOxide_Grammar_H
 
-#include "Dictionary.h"
-#include "DictionaryManager.h"
-#include "DictionaryGrammar.h"
-#include "DictionaryKeyWord.h"
+#include "DictionaryTyped.h"
 
 /**
  * @file MetalOxide_Grammar.h
- * @brief OpenSMOKE++ dictionary grammar for the MetalOxide model.
+ * @brief Typed dictionary grammar (dictionary-parser) for the metal oxide configuration.
+ *
+ * Measures are read as value and units and converted by ParseConfig.
  */
 
 namespace MOM
 {
-/**
- * @class MetalOxide_Grammar
- * @brief Defines valid dictionary keywords for MetalOxide configuration.
- */
-class MetalOxide_Grammar : public OpenSMOKEpp::DictionaryGrammar
-{
-protected:
 
-    /** @brief Registers dictionary keywords, value types, and mandatory flags. */
-    virtual void DefineRules();
+/** @brief Keywords accepted by the MetalOxide variant. */
+namespace MetalOxideKeys
+{
+using namespace OpenSMOKEpp::typed;
+
+/** @brief A measure: value followed by its units (converted by ParseConfig). */
+inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
+inline constexpr auto MetalOxide = Key<"@MetalOxide">(Boolean(), "Solid oxide model: on/off (default: true)");
+
+// Process models
+inline constexpr auto NucleationModel = Key<"@NucleationModel">(Word(), "Nucleation model: 0=off, 1=binary, 2=fixed-cluster (default: 1)");
+inline constexpr auto ClosureModel = Key<"@ClosureModel">(Word(), "Source-term closure for coagulation, condensation, and sintering: monodisperse | lognormal (default: monodisperse)");
+inline constexpr auto SinteringModel = Key<"@SinteringModel">(Integer(), "Sintering model: 0=off, 1=on (default: 1)");
+inline constexpr auto CoagulationModel = Key<"@CoagulationModel">(Integer(), "Coagulation model: 0=off, 1=on (default: 1)");
+inline constexpr auto CondensationModel = Key<"@CondensationModel">(Integer(), "Condensation model: 0=off, 1=on (default: 1)");
+inline constexpr auto ThermophoreticModel = Key<"@ThermophoreticModel">(Integer(), "Thermophoretic model: 0=off, 1=on (default: 1)");
+
+// Precursor, material, and gas coupling
+inline constexpr auto Precursor = Key<"@Precursor">(Word(), "Gas-phase precursor species (example: @Precursor H4O4TI;)").Compulsory();
+inline constexpr auto SolidName = Key<"@SolidName">(Word(), "Solid product name/label (default: TiO2)");
+inline constexpr auto SolidMolecularWeight = Key<"@SolidMolecularWeight">(Measure, "Solid formula-unit molecular weight (kg/kmol). Default: 79.866 kg/kmol");
+inline constexpr auto SolidDensity = Key<"@SolidDensity">(Measure, "Solid density (kg/m3 or g/cm3). Default: 4230 kg/m3");
+inline constexpr auto SolidFormulaUnitsPerPrecursor = Key<"@SolidFormulaUnitsPerPrecursor">(Real(), "Solid formula units formed per precursor molecule. Default: 1");
+inline constexpr auto GasClosureDummySpecies = Key<"@GasClosureDummySpecies">(Word(), "Gas species used for optional mass closure (example: @GasClosureDummySpecies N2;)").Compulsory();
+inline constexpr auto GasConsumption = Key<"@GasConsumption">(Boolean(), "Account for gas-phase species consumption (default: false)").Compulsory();
+inline constexpr auto GasStoichiometry = Key<"@GasStoichiometry">(Word(), "Explicit gas stoichiometry per precursor, e.g. TiOH4:-1,H2O:2");
+inline constexpr auto GasStoichiometryMassTolerance = Key<"@GasStoichiometryMassTolerance">(Real(), "Relative mass-balance tolerance for explicit gas stoichiometry (default: 1e-3)");
+
+// Sintering kinetics
+inline constexpr auto As = Key<"@As">(Measure, "Sintering frequency factor (s,K,m). Default: 7.44e16 1/s/K/m^(-4)");
+inline constexpr auto ns = Key<"@ns">(Real(), "Sintering temperature exponent. Default: 1");
+inline constexpr auto Ts = Key<"@Ts">(Measure, "Sintering activation temperature (K). Default: 31000. K");
+
+// Sintering options
+inline constexpr auto SinteringDeferred = Key<"@SinteringDeferred">(Boolean(), "Defer the sintering source term to a separate update (default: false)");
+inline constexpr auto SinteringDpMinimum = Key<"@SinteringDpMinimum">(Measure, "Sintering minimum diameter. Default: 2e-9 m");
+inline constexpr auto SinteringTauMinimum = Key<"@SinteringTauMinimum">(Measure, "Sintering minimum time. Default: 1e-10 s");
+inline constexpr auto SinteringKMaximum = Key<"@SinteringKMaximum">(Measure, "Sintering maximum relative rate. Default: 1e6 1/s");
+
+// Additional options
+inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt number (default: 50)");
+inline constexpr auto MinimumFormulaUnits = Key<"@MinimumFormulaUnits">(Integer(), "Minimum solid formula units (default: 2)");
+inline constexpr auto NucleatedParticleFormulaUnits = Key<"@NucleatedParticleFormulaUnits">(Integer(), "Number of solid formula units in the nucleated particle (default: 5)");
+
+// Numerical floors for property reconstruction
+inline constexpr auto MinimumNs = Key<"@MinimumNs">(Measure, "Minimum number density for solid particle property reconstruction (default: 1e3 #/m3)");
+inline constexpr auto MinimumFv = Key<"@MinimumFv">(Real(), "Minimum solid volume fraction for particle property reconstruction (default: 1e-16)");
+
+// Debug mode
+inline constexpr auto DebugMode = Key<"@DebugMode">(Boolean(), "Debug mode (default: false)");
+
+// namespace MOM
+} // namespace MetalOxideKeys
+
+/**
+ * @struct MetalOxide_Grammar
+ * @brief Typed grammar of the dictionary keywords accepted by the MetalOxide variant.
+ */
+struct MetalOxide_Grammar : OpenSMOKEpp::typed::Grammar<MetalOxide_Grammar>
+{
+    static constexpr std::string_view display_name = "metal oxide";
+
+    static constexpr auto keys = []
+    {
+        namespace k = MetalOxideKeys;
+        return OpenSMOKEpp::typed::Keys(k::MetalOxide,
+                                        k::NucleationModel,
+                                        k::ClosureModel,
+                                        k::SinteringModel,
+                                        k::CoagulationModel,
+                                        k::CondensationModel,
+                                        k::ThermophoreticModel,
+                                        k::Precursor,
+                                        k::SolidName,
+                                        k::SolidMolecularWeight,
+                                        k::SolidDensity,
+                                        k::SolidFormulaUnitsPerPrecursor,
+                                        k::GasClosureDummySpecies,
+                                        k::GasConsumption,
+                                        k::GasStoichiometry,
+                                        k::GasStoichiometryMassTolerance,
+                                        k::As,
+                                        k::ns,
+                                        k::Ts,
+                                        k::SinteringDeferred,
+                                        k::SinteringDpMinimum,
+                                        k::SinteringTauMinimum,
+                                        k::SinteringKMaximum,
+                                        k::SchmidtNumber,
+                                        k::MinimumFormulaUnits,
+                                        k::NucleatedParticleFormulaUnits,
+                                        k::MinimumNs,
+                                        k::MinimumFv,
+                                        k::DebugMode);
+    }();
 };
+
 } // namespace MOM
 
-#endif // MOM_METALOXIDE_GRAMMAR_H
+#endif // MOM_MetalOxide_Grammar_H

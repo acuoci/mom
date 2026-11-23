@@ -2092,159 +2092,159 @@ template <typename DictType>
 std::expected<typename HMOM6<Thermo>::Config, std::string>
 HMOM6<Thermo>::ParseConfig(DictType& dict)
 {
-    HMOM6_Grammar grammar;
-    dict.SetGrammar(grammar);
+    namespace k = HMOM6Keys;
+    const auto view = OpenSMOKEpp::typed::attach<HMOM6_Grammar>(dict);
 
     Config cfg; // start from library defaults
 
-    if (dict.CheckOption("@HMOM6"))
-        dict.ReadBool("@HMOM6", cfg.is_active);
+    if (view.has(k::HMOM6))
+        cfg.is_active = view.get(k::HMOM6);
 
-    if (dict.CheckOption("@FractalDiameterModel"))
-        dict.ReadInt("@FractalDiameterModel", cfg.fractal_diameter_model);
+    if (view.has(k::FractalDiameterModel))
+        cfg.fractal_diameter_model = view.get(k::FractalDiameterModel);
 
-    if (dict.CheckOption("@CollisionDiameterModel"))
-        dict.ReadInt("@CollisionDiameterModel", cfg.collision_diameter_model);
+    if (view.has(k::CollisionDiameterModel))
+        cfg.collision_diameter_model = view.get(k::CollisionDiameterModel);
 
-    if (dict.CheckOption("@GasClosureDummySpecies"))
-        dict.ReadString("@GasClosureDummySpecies", cfg.gas_closure_dummy_species);
+    if (view.has(k::GasClosureDummySpecies))
+        cfg.gas_closure_dummy_species = view.get(k::GasClosureDummySpecies);
 
-    if (dict.CheckOption("@GasConsumption"))
-        dict.ReadBool("@GasConsumption", cfg.gas_consumption);
+    if (view.has(k::GasConsumption))
+        cfg.gas_consumption = view.get(k::GasConsumption);
 
-    if (dict.CheckOption("@SimplifiedPAHMass"))
-        dict.ReadBool("@SimplifiedPAHMass", cfg.simplified_pah_mass);
+    if (view.has(k::SimplifiedPAHMass))
+        cfg.simplified_pah_mass = view.get(k::SimplifiedPAHMass);
 
-    if (dict.CheckOption("@PAH"))
-        dict.ReadString("@PAH", cfg.pah_species);
+    if (view.has(k::PAH))
+        cfg.pah_species = view.get(k::PAH);
 
-    if (dict.CheckOption("@NucleationModel"))
-        { int _tmp; dict.ReadInt("@NucleationModel", _tmp); cfg.nucleation_model = static_cast<NucleationModel>(_tmp); }
+    if (view.has(k::NucleationModel))
+        { const int _tmp = view.get(k::NucleationModel); cfg.nucleation_model = static_cast<NucleationModel>(_tmp); }
 
-    if (dict.CheckOption("@SurfaceGrowthModel"))
-        { int _tmp; dict.ReadInt("@SurfaceGrowthModel", _tmp); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
+    if (view.has(k::SurfaceGrowthModel))
+        { const int _tmp = view.get(k::SurfaceGrowthModel); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
 
-    if (dict.CheckOption("@OxidationModel"))
-        { int _tmp; dict.ReadInt("@OxidationModel", _tmp); cfg.oxidation_model = static_cast<OxidationModel>(_tmp); }
+    if (view.has(k::OxidationModel))
+        { const int _tmp = view.get(k::OxidationModel); cfg.oxidation_model = static_cast<OxidationModel>(_tmp); }
 
-    if (dict.CheckOption("@CondensationModel"))
-        { int _tmp; dict.ReadInt("@CondensationModel", _tmp); cfg.condensation_model = static_cast<CondensationModel>(_tmp); }
+    if (view.has(k::CondensationModel))
+        { const int _tmp = view.get(k::CondensationModel); cfg.condensation_model = static_cast<CondensationModel>(_tmp); }
 
-    if (dict.CheckOption("@CoagulationModel"))
-        { int _tmp; dict.ReadInt("@CoagulationModel", _tmp); cfg.coagulation_model = static_cast<CoagulationModel>(_tmp); }
+    if (view.has(k::CoagulationModel))
+        { const int _tmp = view.get(k::CoagulationModel); cfg.coagulation_model = static_cast<CoagulationModel>(_tmp); }
 
-    if (dict.CheckOption("@ContinuousCoagulationModel"))
-        dict.ReadInt("@ContinuousCoagulationModel", cfg.continuous_coagulation_model);
+    if (view.has(k::ContinuousCoagulationModel))
+        cfg.continuous_coagulation_model = view.get(k::ContinuousCoagulationModel);
 
-    if (dict.CheckOption("@ThermophoreticModel"))
-        { int _tmp; dict.ReadInt("@ThermophoreticModel", _tmp); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
+    if (view.has(k::ThermophoreticModel))
+        { const int _tmp = view.get(k::ThermophoreticModel); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
 
-    if (dict.CheckOption("@RadiativeHeatTransfer"))
-        dict.ReadBool("@RadiativeHeatTransfer", cfg.radiative_heat_transfer);
+    if (view.has(k::RadiativeHeatTransfer))
+        cfg.radiative_heat_transfer = view.get(k::RadiativeHeatTransfer);
 
-    if (dict.CheckOption("@PlanckCoefficient"))
-        dict.ReadString("@PlanckCoefficient", cfg.planck_coefficient);
+    if (view.has(k::PlanckCoefficient))
+        cfg.planck_coefficient = view.get(k::PlanckCoefficient);
 
-    if (dict.CheckOption("@SchmidtNumber"))
-        dict.ReadDouble("@SchmidtNumber", cfg.schmidt_number);
+    if (view.has(k::SchmidtNumber))
+        cfg.schmidt_number = view.get(k::SchmidtNumber);
 
-    if (dict.CheckOption("@SootDensity"))
+    if (view.has(k::SootDensity))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SootDensity", v, u);
+        std::tie(v, u) = view.get(k::SootDensity);
         if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
         else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
         else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
     }
 
-    if (dict.CheckOption("@SurfaceDensity"))
+    if (view.has(k::SurfaceDensity))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SurfaceDensity", v, u);
+        std::tie(v, u) = view.get(k::SurfaceDensity);
         if (u == "#/m2")       cfg.surface_density_per_m2 = v;
         else if (u == "#/cm2") cfg.surface_density_per_m2 = v * 1.e4;
         else if (u == "#/mm2") cfg.surface_density_per_m2 = v * 1.e6;
         else return std::unexpected(std::string{"@SurfaceDensity: allowed units: #/m2 | #/cm2 | #/mm2"});
     }
 
-    if (dict.CheckOption("@SurfaceDensityCorrectionCoefficient"))
-        dict.ReadBool("@SurfaceDensityCorrectionCoefficient", cfg.surface_density_correction);
-    if (dict.CheckOption("@SurfaceDensityCorrectionCoefficientA1"))
-        dict.ReadDouble("@SurfaceDensityCorrectionCoefficientA1", cfg.surf_dens_a1);
-    if (dict.CheckOption("@SurfaceDensityCorrectionCoefficientA2"))
-        dict.ReadDouble("@SurfaceDensityCorrectionCoefficientA2", cfg.surf_dens_a2);
-    if (dict.CheckOption("@SurfaceDensityCorrectionCoefficientB1"))
-        dict.ReadDouble("@SurfaceDensityCorrectionCoefficientB1", cfg.surf_dens_b1);
-    if (dict.CheckOption("@SurfaceDensityCorrectionCoefficientB2"))
-        dict.ReadDouble("@SurfaceDensityCorrectionCoefficientB2", cfg.surf_dens_b2);
+    if (view.has(k::SurfaceDensityCorrectionCoefficient))
+        cfg.surface_density_correction = view.get(k::SurfaceDensityCorrectionCoefficient);
+    if (view.has(k::SurfaceDensityCorrectionCoefficientA1))
+        cfg.surf_dens_a1 = view.get(k::SurfaceDensityCorrectionCoefficientA1);
+    if (view.has(k::SurfaceDensityCorrectionCoefficientA2))
+        cfg.surf_dens_a2 = view.get(k::SurfaceDensityCorrectionCoefficientA2);
+    if (view.has(k::SurfaceDensityCorrectionCoefficientB1))
+        cfg.surf_dens_b1 = view.get(k::SurfaceDensityCorrectionCoefficientB1);
+    if (view.has(k::SurfaceDensityCorrectionCoefficientB2))
+        cfg.surf_dens_b2 = view.get(k::SurfaceDensityCorrectionCoefficientB2);
 
     // HACA frequency factors [cm3/mol/s].
     {
         double v; std::string u;
-        auto readA = [&](const char* key, double& field) -> std::expected<void, std::string>
+        auto readA = [&](const auto& key, const char* name, double& field) -> std::expected<void, std::string>
         {
-            if (dict.CheckOption(key)) {
-                dict.ReadMeasure(key, v, u);
+            if (view.has(key)) {
+                std::tie(v, u) = view.get(key);
                 if (u != "cm3,mol,s")
-                    return std::unexpected(std::string{key} + ": allowed units: cm3,mol,s");
+                    return std::unexpected(std::string{name} + ": allowed units: cm3,mol,s");
                 field = v;
             }
             return {};
         };
-        if (auto r = readA("@A1f", cfg.A1f); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A1b", cfg.A1b); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A2f", cfg.A2f); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A2b", cfg.A2b); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A3f", cfg.A3f); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A3b", cfg.A3b); !r) return std::unexpected(r.error());
-        if (auto r = readA("@A4",  cfg.A4);  !r) return std::unexpected(r.error());
-        if (auto r = readA("@A5",  cfg.A5);  !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A1f, "@A1f", cfg.A1f); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A1b, "@A1b", cfg.A1b); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A2f, "@A2f", cfg.A2f); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A2b, "@A2b", cfg.A2b); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A3f, "@A3f", cfg.A3f); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A3b, "@A3b", cfg.A3b); !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A4, "@A4", cfg.A4);  !r) return std::unexpected(r.error());
+        if (auto r = readA(k::A5, "@A5", cfg.A5);  !r) return std::unexpected(r.error());
     }
 
     // HACA activation energies [kJ/mol].
     {
         double v; std::string u;
-        auto readE = [&](const char* key, double& field) -> std::expected<void, std::string>
+        auto readE = [&](const auto& key, const char* name, double& field) -> std::expected<void, std::string>
         {
-            if (dict.CheckOption(key)) {
-                dict.ReadMeasure(key, v, u);
+            if (view.has(key)) {
+                std::tie(v, u) = view.get(key);
                 if (u != "kJ/mol")
-                    return std::unexpected(std::string{key} + ": allowed units: kJ/mol");
+                    return std::unexpected(std::string{name} + ": allowed units: kJ/mol");
                 field = v;
             }
             return {};
         };
-        if (auto r = readE("@E1f", cfg.E1f); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E1b", cfg.E1b); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E2f", cfg.E2f); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E2b", cfg.E2b); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E3f", cfg.E3f); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E3b", cfg.E3b); !r) return std::unexpected(r.error());
-        if (auto r = readE("@E4",  cfg.E4);  !r) return std::unexpected(r.error());
-        if (auto r = readE("@E5",  cfg.E5);  !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E1f, "@E1f", cfg.E1f); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E1b, "@E1b", cfg.E1b); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E2f, "@E2f", cfg.E2f); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E2b, "@E2b", cfg.E2b); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E3f, "@E3f", cfg.E3f); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E3b, "@E3b", cfg.E3b); !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E4, "@E4", cfg.E4);  !r) return std::unexpected(r.error());
+        if (auto r = readE(k::E5, "@E5", cfg.E5);  !r) return std::unexpected(r.error());
     }
 
     // Temperature exponents.
-    if (dict.CheckOption("@n1f")) dict.ReadDouble("@n1f", cfg.n1f);
-    if (dict.CheckOption("@n1b")) dict.ReadDouble("@n1b", cfg.n1b);
-    if (dict.CheckOption("@n2f")) dict.ReadDouble("@n2f", cfg.n2f);
-    if (dict.CheckOption("@n2b")) dict.ReadDouble("@n2b", cfg.n2b);
-    if (dict.CheckOption("@n3f")) dict.ReadDouble("@n3f", cfg.n3f);
-    if (dict.CheckOption("@n3b")) dict.ReadDouble("@n3b", cfg.n3b);
-    if (dict.CheckOption("@n4"))  dict.ReadDouble("@n4",  cfg.n4);
-    if (dict.CheckOption("@n5"))  dict.ReadDouble("@n5",  cfg.n5);
+    if (view.has(k::n1f)) cfg.n1f = view.get(k::n1f);
+    if (view.has(k::n1b)) cfg.n1b = view.get(k::n1b);
+    if (view.has(k::n2f)) cfg.n2f = view.get(k::n2f);
+    if (view.has(k::n2b)) cfg.n2b = view.get(k::n2b);
+    if (view.has(k::n3f)) cfg.n3f = view.get(k::n3f);
+    if (view.has(k::n3b)) cfg.n3b = view.get(k::n3b);
+    if (view.has(k::n4))  cfg.n4 = view.get(k::n4);
+    if (view.has(k::n5))  cfg.n5 = view.get(k::n5);
 
-    if (dict.CheckOption("@Efficiency6"))
-        dict.ReadDouble("@Efficiency6", cfg.efficiency6);
+    if (view.has(k::Efficiency6))
+        cfg.efficiency6 = view.get(k::Efficiency6);
 
-    if (dict.CheckOption("@StickingCoefficientModel"))
-        dict.ReadString("@StickingCoefficientModel", cfg.sticking_model);
+    if (view.has(k::StickingCoefficientModel))
+        cfg.sticking_model = view.get(k::StickingCoefficientModel);
 
-    if (dict.CheckOption("@StickingCoefficientConstant"))
-        dict.ReadDouble("@StickingCoefficientConstant", cfg.sticking_coeff_constant);
+    if (view.has(k::StickingCoefficientConstant))
+        cfg.sticking_coeff_constant = view.get(k::StickingCoefficientConstant);
 
-    if (dict.CheckOption("@DebugMode"))
-        dict.ReadBool("@DebugMode", cfg.debug_mode);
+    if (view.has(k::DebugMode))
+        cfg.debug_mode = view.get(k::DebugMode);
 
     return cfg;
 }

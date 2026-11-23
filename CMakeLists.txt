@@ -65,23 +65,15 @@ set(_MOM_SOURCES
 
 # Dictionary support ---------------------------------------------------------
 #
-# Grammar sources define DefineRules() for each variant's OpenSMOKE++ grammar.
-# They include Grammar headers which pull in OpenSMOKE++ headers, so they must
-# only be compiled when MOM_USE_DICTIONARY=ON and DICTIONARY_DIR is available.
+# The grammars of the variants are typed grammars of the dictionary-parser
+# library (header-only, see <Variant>_Grammar.h): they need its headers and
+# library, available only when MOM_USE_DICTIONARY=ON and DICTIONARY_DIR is set.
 if(MOM_USE_DICTIONARY)
     if(NOT DEFINED DICTIONARY_DIR)
         message(FATAL_ERROR
             "MOM_USE_DICTIONARY=ON requires DICTIONARY_DIR to be set.\n"
             "Example: -DDICTIONARY_DIR=/path/to/dictionary")
     endif()
-
-    list(APPEND _MOM_SOURCES
-        src/ThreeEquations/ThreeEquations_Grammar.cpp
-        src/HMOM/HMOM_Grammar.cpp
-        src/HMOM6/HMOM6_Grammar.cpp
-        src/BrookesMoss/BrookesMoss_Grammar.cpp
-        src/MetalOxide/MetalOxide_Grammar.cpp
-    )
 
     message(STATUS "MOM: Dictionary support enabled")
     message(STATUS "     Dictionary path : ${DICTIONARY_DIR}")

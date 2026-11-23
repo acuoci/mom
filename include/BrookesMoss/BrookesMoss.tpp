@@ -937,18 +937,17 @@ template <typename DictType>
 std::expected<typename BrookesMoss<Thermo>::Config, std::string>
 BrookesMoss<Thermo>::ParseConfig(DictType& dict)
 {
-    BrookesMoss_Grammar grammar;
-    dict.SetGrammar(grammar);
+    namespace k = BrookesMossKeys;
+    const auto view = OpenSMOKEpp::typed::attach<BrookesMoss_Grammar>(dict);
 
     Config cfg;
 
-    if (dict.CheckOption("@BrookesMoss"))
-        dict.ReadBool("@BrookesMoss", cfg.is_active);
+    if (view.has(k::BrookesMoss))
+        cfg.is_active = view.get(k::BrookesMoss);
 
-    if (dict.CheckOption("@NucleationModel"))
+    if (view.has(k::NucleationModel))
     {
-        std::string name;
-        dict.ReadString("@NucleationModel", name);
+        const std::string name = view.get(k::NucleationModel);
         if      (name == "0" || name == "none")            cfg.nucleation_model = NucleationModel::Off;
         else if (name == "1" || name == "BrookesMoss")     cfg.nucleation_model = NucleationModel::Standard;
         else if (name == "2" || name == "BrookesMossHall") cfg.nucleation_model = NucleationModel::Extended;
@@ -956,13 +955,12 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
             "@NucleationModel: allowed: 0=none, 1=BrookesMoss, 2=BrookesMossHall"});
     }
 
-    if (dict.CheckOption("@SurfaceGrowthModel"))
-        { int _tmp; dict.ReadInt("@SurfaceGrowthModel", _tmp); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
+    if (view.has(k::SurfaceGrowthModel))
+        { const int _tmp = view.get(k::SurfaceGrowthModel); cfg.surface_growth_model = static_cast<SurfaceGrowthModel>(_tmp); }
 
-    if (dict.CheckOption("@OxidationModel"))
+    if (view.has(k::OxidationModel))
     {
-        std::string name;
-        dict.ReadString("@OxidationModel", name);
+        const std::string name = view.get(k::OxidationModel);
         if      (name == "0" || name == "none")            cfg.oxidation_model = OxidationModel::Off;
         else if (name == "1" || name == "BrookesMoss")     cfg.oxidation_model = OxidationModel::Standard;
         else if (name == "2" || name == "BrookesMossHall") cfg.oxidation_model = OxidationModel::Extended;
@@ -970,177 +968,177 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
             "@OxidationModel: allowed: 0=none, 1=BrookesMoss, 2=BrookesMossHall"});
     }
 
-    if (dict.CheckOption("@CoagulationModel"))
-        { int _tmp; dict.ReadInt("@CoagulationModel", _tmp); cfg.coagulation_model = static_cast<CoagulationModel>(_tmp); }
-    if (dict.CheckOption("@ThermophoreticModel"))
-        { int _tmp; dict.ReadInt("@ThermophoreticModel", _tmp); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
+    if (view.has(k::CoagulationModel))
+        { const int _tmp = view.get(k::CoagulationModel); cfg.coagulation_model = static_cast<CoagulationModel>(_tmp); }
+    if (view.has(k::ThermophoreticModel))
+        { const int _tmp = view.get(k::ThermophoreticModel); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
 
-    if (dict.CheckOption("@Precursors"))            dict.ReadString("@Precursors",            cfg.precursors_species);
-    if (dict.CheckOption("@SurfaceGrowthSpecies"))  dict.ReadString("@SurfaceGrowthSpecies",  cfg.surface_growth_species);
-    if (dict.CheckOption("@GasClosureDummySpecies"))    dict.ReadString("@GasClosureDummySpecies", cfg.gas_closure_dummy_species);
-    if (dict.CheckOption("@Benzene"))                   dict.ReadString("@Benzene",            cfg.benzene_species);
-    if (dict.CheckOption("@PhenylRadical"))             dict.ReadString("@PhenylRadical",      cfg.phenylradical_species);
+    if (view.has(k::Precursors))            cfg.precursors_species = view.get(k::Precursors);
+    if (view.has(k::SurfaceGrowthSpecies))  cfg.surface_growth_species = view.get(k::SurfaceGrowthSpecies);
+    if (view.has(k::GasClosureDummySpecies))    cfg.gas_closure_dummy_species = view.get(k::GasClosureDummySpecies);
+    if (view.has(k::Benzene))                   cfg.benzene_species = view.get(k::Benzene);
+    if (view.has(k::PhenylRadical))             cfg.phenylradical_species = view.get(k::PhenylRadical);
 
-    if (dict.CheckOption("@GasConsumption"))
-        dict.ReadBool("@GasConsumption", cfg.gas_consumption);
+    if (view.has(k::GasConsumption))
+        cfg.gas_consumption = view.get(k::GasConsumption);
 
-    if (dict.CheckOption("@SootDensity"))
+    if (view.has(k::SootDensity))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SootDensity", v, u);
+        std::tie(v, u) = view.get(k::SootDensity);
         if (u == "kg/m3")      cfg.soot_density_kg_m3 = v;
         else if (u == "g/cm3") cfg.soot_density_kg_m3 = v * 1000.;
         else return std::unexpected(std::string{"@SootDensity: allowed units: kg/m3 | g/cm3"});
     }
 
-    if (dict.CheckOption("@SootParticleDiameter"))
+    if (view.has(k::SootParticleDiameter))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SootParticleDiameter", v, u);
+        std::tie(v, u) = view.get(k::SootParticleDiameter);
         if (u == "m")       cfg.soot_particle_diameter_m = v;
         else if (u == "mm") cfg.soot_particle_diameter_m = v * 1.e-3;
         else if (u == "nm") cfg.soot_particle_diameter_m = v * 1.e-9;
         else return std::unexpected(std::string{"@SootParticleDiameter: allowed units: m | mm | nm"});
     }
 
-    if (dict.CheckOption("@SootParticleMolecularWeight"))
+    if (view.has(k::SootParticleMolecularWeight))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SootParticleMolecularWeight", v, u);
+        std::tie(v, u) = view.get(k::SootParticleMolecularWeight);
         if (u == "kg/kmol" || u == "g/mol") cfg.soot_particle_mw_kg_kmol = v;
         else return std::unexpected(std::string{
             "@SootParticleMolecularWeight: allowed units: kg/kmol | g/mol"});
     }
 
-    if (dict.CheckOption("@RadiativeHeatTransfer"))
-        dict.ReadBool("@RadiativeHeatTransfer", cfg.radiative_heat_transfer);
+    if (view.has(k::RadiativeHeatTransfer))
+        cfg.radiative_heat_transfer = view.get(k::RadiativeHeatTransfer);
 
-    if (dict.CheckOption("@PlanckCoefficient"))
-        dict.ReadString("@PlanckCoefficient", cfg.planck_coefficient);
+    if (view.has(k::PlanckCoefficient))
+        cfg.planck_coefficient = view.get(k::PlanckCoefficient);
 
-    if (dict.CheckOption("@SchmidtNumber"))
-        dict.ReadDouble("@SchmidtNumber", cfg.schmidt_number);
+    if (view.has(k::SchmidtNumber))
+        cfg.schmidt_number = view.get(k::SchmidtNumber);
 
-    if (dict.CheckOption("@NsNorm"))
+    if (view.has(k::NsNorm))
     {
         double v; std::string u;
-        dict.ReadMeasure("@NsNorm", v, u);
+        std::tie(v, u) = view.get(k::NsNorm);
         if (u == "#/m3")       cfg.ns_norm = v;
         else if (u == "#/cm3") cfg.ns_norm = v * 1.e6;
         else return std::unexpected(std::string{"@NsNorm: allowed units: #/m3 | #/cm3"});
     }
 
-    if (dict.CheckOption("@Calpha"))
+    if (view.has(k::Calpha))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Calpha", v, u);
+        std::tie(v, u) = view.get(k::Calpha);
         if (u != "1/s") return std::unexpected(std::string{"@Calpha: allowed units: 1/s"});
         cfg.calpha = v;
     }
 
-    if (dict.CheckOption("@Talpha"))
+    if (view.has(k::Talpha))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Talpha", v, u);
+        std::tie(v, u) = view.get(k::Talpha);
         if (u != "K") return std::unexpected(std::string{"@Talpha: allowed units: K"});
         cfg.talpha = v;
     }
 
-    if (dict.CheckOption("@Cbeta")) dict.ReadDouble("@Cbeta", cfg.cbeta);
+    if (view.has(k::Cbeta)) cfg.cbeta = view.get(k::Cbeta);
 
-    if (dict.CheckOption("@Cgamma"))
+    if (view.has(k::Cgamma))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Cgamma", v, u);
+        std::tie(v, u) = view.get(k::Cgamma);
         if (u != "kg*m/kmol/s") return std::unexpected(std::string{"@Cgamma: allowed units: kg*m/kmol/s"});
         cfg.cgamma = v;
     }
 
-    if (dict.CheckOption("@Tgamma"))
+    if (view.has(k::Tgamma))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Tgamma", v, u);
+        std::tie(v, u) = view.get(k::Tgamma);
         if (u != "K") return std::unexpected(std::string{"@Tgamma: allowed units: K"});
         cfg.tgamma = v;
     }
 
-    if (dict.CheckOption("@Comega"))
+    if (view.has(k::Comega))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Comega", v, u);
+        std::tie(v, u) = view.get(k::Comega);
         if (u != "kg*m/kmol/sqrt(K)/s")
             return std::unexpected(std::string{"@Comega: allowed units: kg*m/kmol/sqrt(K)/s"});
         cfg.comega = v;
     }
 
-    if (dict.CheckOption("@EtaColl"))  dict.ReadDouble("@EtaColl",  cfg.eta_coll);
-    if (dict.CheckOption("@Coxid"))    dict.ReadDouble("@Coxid",    cfg.coxid);
+    if (view.has(k::EtaColl))  cfg.eta_coll = view.get(k::EtaColl);
+    if (view.has(k::Coxid))    cfg.coxid = view.get(k::Coxid);
 
-    if (dict.CheckOption("@NucleationExponent"))     dict.ReadDouble("@NucleationExponent",     cfg.nucleation_exponent);
-    if (dict.CheckOption("@SurfaceGrowthExponent1")) dict.ReadDouble("@SurfaceGrowthExponent1", cfg.sg_exponent1);
-    if (dict.CheckOption("@SurfaceGrowthExponent2")) dict.ReadDouble("@SurfaceGrowthExponent2", cfg.sg_exponent2);
+    if (view.has(k::NucleationExponent))     cfg.nucleation_exponent = view.get(k::NucleationExponent);
+    if (view.has(k::SurfaceGrowthExponent1)) cfg.sg_exponent1 = view.get(k::SurfaceGrowthExponent1);
+    if (view.has(k::SurfaceGrowthExponent2)) cfg.sg_exponent2 = view.get(k::SurfaceGrowthExponent2);
     
-    if (dict.CheckOption("@Calpha1"))
+    if (view.has(k::Calpha1))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Calpha1", v, u);
+        std::tie(v, u) = view.get(k::Calpha1);
         if (u != "kg*m3/kmol2/s")
             return std::unexpected(std::string{"@Calpha1: allowed units: kg*m3/kmol2/s"});
         cfg.calpha1_bmh = v;
     }
 
-    if (dict.CheckOption("@Talpha1"))
+    if (view.has(k::Talpha1))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Talpha1", v, u);
+        std::tie(v, u) = view.get(k::Talpha1);
         if (u != "K") return std::unexpected(std::string{"@Talpha1: allowed units: K"});
         cfg.talpha1_bmh = v;
     }      
 
-    if (dict.CheckOption("@Calpha2"))
+    if (view.has(k::Calpha2))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Calpha2", v, u);
+        std::tie(v, u) = view.get(k::Calpha2);
         if (u != "kg*m3/kmol2/s")
             return std::unexpected(std::string{"@Calpha2: allowed units: kg*m3/kmol2/s"});
         cfg.calpha2_bmh = v;
     }    
 
-    if (dict.CheckOption("@Talpha2"))
+    if (view.has(k::Talpha2))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Talpha2", v, u);
+        std::tie(v, u) = view.get(k::Talpha2);
         if (u != "K") return std::unexpected(std::string{"@Talpha2: allowed units: K"});
         cfg.talpha2_bmh = v;
     }    
 
-    if (dict.CheckOption("@Comega2"))
+    if (view.has(k::Comega2))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Comega2", v, u);
+        std::tie(v, u) = view.get(k::Comega2);
         if (u != "kg*m/kmol/s/sqrt(K)")
             return std::unexpected(std::string{"@Comega2: allowed units: kg*m/kmol/s/sqrt(K)"});
         cfg.comega2_bmh = v;
     }        
     
-    if (dict.CheckOption("@Tomega2"))
+    if (view.has(k::Tomega2))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Tomega2", v, u);
+        std::tie(v, u) = view.get(k::Tomega2);
         if (u != "K") return std::unexpected(std::string{"@Tomega2: allowed units: K"});
         cfg.tomega2_bmh = v;
     }
 
-    if (dict.CheckOption("@DebugMode"))
-        dict.ReadBool("@DebugMode", cfg.debug_mode);
+    if (view.has(k::DebugMode))
+        cfg.debug_mode = view.get(k::DebugMode);
 
     // Cross-field validation: BM-Hall requires benzene and phenyl radical species.
     if (cfg.nucleation_model == NucleationModel::Extended || cfg.oxidation_model == OxidationModel::Extended)
     {
-        if (!dict.CheckOption("@Benzene"))
+        if (!view.has(k::Benzene))
             return std::unexpected(std::string{
                 "@Benzene is required when @NucleationModel or @OxidationModel is BrookesMossHall"});
-        if (!dict.CheckOption("@PhenylRadical"))
+        if (!view.has(k::PhenylRadical))
             return std::unexpected(std::string{
                 "@PhenylRadical is required when @NucleationModel or @OxidationModel is BrookesMossHall"});
     }

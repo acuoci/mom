@@ -962,7 +962,7 @@ separate from the legacy reconstructed-NDF fields such as `sigma[-]`.
 
 ### Code-Alignment Notes
 
-- `@epsNucleation`, `@epsCondensation`, and `@epsCoagulation` are not currently registered by `MetalOxide_Grammar.cpp` and are not parsed by `MetalOxide::ParseConfig()`. The model has internal enhancement-factor defaults `2.5`, `1.3`, and `2.2`, but they are not dictionary-configurable in the current implementation.
+- `@epsNucleation`, `@epsCondensation`, and `@epsCoagulation` are not currently registered by `MetalOxide_Grammar.h` and are not parsed by `MetalOxide::ParseConfig()`. The model has internal enhancement-factor defaults `2.5`, `1.3`, and `2.2`, but they are not dictionary-configurable in the current implementation.
 - MetalOxide radiation is disabled by construction: the constructor sets the Planck model to `none`, and the dictionary does not expose `@RadiativeHeatTransfer` or `@PlanckCoefficient` for this variant.
 
 ---
@@ -1043,9 +1043,11 @@ Adding a new MOM variant is localized and mechanical.
      zero-span fallback.
 
 3. Optionally create dictionary files.
-   - `include/MyVariant/MyVariant_Grammar.h`
-   - `src/MyVariant/MyVariant_Grammar.cpp`
-   - Implement `ParseConfig(dict)` only when dictionary setup is needed.
+   - `include/MyVariant/MyVariant_Grammar.h`: a typed grammar of the dictionary-parser
+     library (`MyVariantKeys` namespace with one `Key<"@Name">(...)` per keyword, and
+     `struct MyVariant_Grammar : OpenSMOKEpp::typed::Grammar<MyVariant_Grammar>`).
+   - Implement `ParseConfig(dict)` only when dictionary setup is needed; read the keywords
+     through `OpenSMOKEpp::typed::attach<MyVariant_Grammar>(dict)`.
 
 4. Register the variant in `include/MOM/MomVariantList.hpp`.
 

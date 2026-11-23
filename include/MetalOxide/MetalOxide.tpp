@@ -1709,52 +1709,51 @@ template <typename DictType>
 std::expected<typename MetalOxide<Thermo>::Config, std::string>
 MetalOxide<Thermo>::ParseConfig(DictType& dict)
 {
-    MetalOxide_Grammar grammar;
-    dict.SetGrammar(grammar);
+    namespace k = MetalOxideKeys;
+    const auto view = OpenSMOKEpp::typed::attach<MetalOxide_Grammar>(dict);
 
     Config cfg;
 
-    if (dict.CheckOption("@MetalOxide"))
-        dict.ReadBool("@MetalOxide", cfg.is_active);
+    if (view.has(k::MetalOxide))
+        cfg.is_active = view.get(k::MetalOxide);
 
-    if (dict.CheckOption("@Precursor"))
-        dict.ReadString("@Precursor", cfg.precursor_species);
+    if (view.has(k::Precursor))
+        cfg.precursor_species = view.get(k::Precursor);
 
-    if (dict.CheckOption("@SolidName"))
-        dict.ReadString("@SolidName", cfg.solid_name);
+    if (view.has(k::SolidName))
+        cfg.solid_name = view.get(k::SolidName);
 
-    if (dict.CheckOption("@SolidMolecularWeight"))
+    if (view.has(k::SolidMolecularWeight))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SolidMolecularWeight", v, u);
+        std::tie(v, u) = view.get(k::SolidMolecularWeight);
         if (u == "kg/kmol") cfg.solid_molecular_weight_kg_kmol = v;
         else return std::unexpected(
             std::string{"@SolidMolecularWeight: allowed units: kg/kmol"});
     }
 
-    if (dict.CheckOption("@SolidDensity"))
+    if (view.has(k::SolidDensity))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SolidDensity", v, u);
+        std::tie(v, u) = view.get(k::SolidDensity);
         if (u == "kg/m3")      cfg.solid_density_kg_m3 = v;
         else if (u == "g/cm3") cfg.solid_density_kg_m3 = v * 1000.;
         else return std::unexpected(std::string{"@SolidDensity: allowed units: kg/m3 | g/cm3"});
     }
 
-    if (dict.CheckOption("@SolidFormulaUnitsPerPrecursor"))
-        dict.ReadDouble("@SolidFormulaUnitsPerPrecursor",
-                        cfg.solid_formula_units_per_precursor);
+    if (view.has(k::SolidFormulaUnitsPerPrecursor))
+        cfg.solid_formula_units_per_precursor = view.get(k::SolidFormulaUnitsPerPrecursor);
 
-    if (dict.CheckOption("@GasClosureDummySpecies"))
-        dict.ReadString("@GasClosureDummySpecies", cfg.gas_closure_dummy_species);
+    if (view.has(k::GasClosureDummySpecies))
+        cfg.gas_closure_dummy_species = view.get(k::GasClosureDummySpecies);
 
-    if (dict.CheckOption("@GasConsumption"))
-        dict.ReadBool("@GasConsumption", cfg.gas_consumption);
+    if (view.has(k::GasConsumption))
+        cfg.gas_consumption = view.get(k::GasConsumption);
 
-    if (dict.CheckOption("@GasStoichiometry"))
+    if (view.has(k::GasStoichiometry))
     {
         std::string spec;
-        dict.ReadString("@GasStoichiometry", spec);
+        spec = view.get(k::GasStoichiometry);
         std::ranges::replace(spec, '"', ' ');
         std::ranges::replace(spec, '\'', ' ');
         std::ranges::replace(spec, ',', ' ');
@@ -1791,99 +1790,98 @@ MetalOxide<Thermo>::ParseConfig(DictType& dict)
         }
     }
 
-    if (dict.CheckOption("@GasStoichiometryMassTolerance"))
-        dict.ReadDouble("@GasStoichiometryMassTolerance",
-                        cfg.gas_stoichiometry_mass_tolerance);
+    if (view.has(k::GasStoichiometryMassTolerance))
+        cfg.gas_stoichiometry_mass_tolerance = view.get(k::GasStoichiometryMassTolerance);
 
-    if (dict.CheckOption("@NucleationModel"))
-        dict.ReadString("@NucleationModel", cfg.nucleation_model);
+    if (view.has(k::NucleationModel))
+        cfg.nucleation_model = view.get(k::NucleationModel);
 
-    if (dict.CheckOption("@ClosureModel"))
-        dict.ReadString("@ClosureModel", cfg.closure_model);
+    if (view.has(k::ClosureModel))
+        cfg.closure_model = view.get(k::ClosureModel);
 
-    if (dict.CheckOption("@SinteringModel"))    dict.ReadInt("@SinteringModel",    cfg.sintering_model);
-    if (dict.CheckOption("@CoagulationModel"))  dict.ReadInt("@CoagulationModel",  cfg.coagulation_model);
-    if (dict.CheckOption("@CondensationModel")) dict.ReadInt("@CondensationModel", cfg.condensation_model);
-    if (dict.CheckOption("@ThermophoreticModel"))
-        { int _tmp; dict.ReadInt("@ThermophoreticModel", _tmp); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
+    if (view.has(k::SinteringModel))    cfg.sintering_model = view.get(k::SinteringModel);
+    if (view.has(k::CoagulationModel))  cfg.coagulation_model = view.get(k::CoagulationModel);
+    if (view.has(k::CondensationModel)) cfg.condensation_model = view.get(k::CondensationModel);
+    if (view.has(k::ThermophoreticModel))
+        { const int _tmp = view.get(k::ThermophoreticModel); cfg.thermophoretic_model = static_cast<ThermophoreticModel>(_tmp); }
 
-    if (dict.CheckOption("@MinimumFormulaUnits"))
+    if (view.has(k::MinimumFormulaUnits))
     {
-        int n; dict.ReadInt("@MinimumFormulaUnits", n);
+        int n; n = view.get(k::MinimumFormulaUnits);
         cfg.minimum_formula_units = n;
     }
 
-    if (dict.CheckOption("@NucleatedParticleFormulaUnits"))
+    if (view.has(k::NucleatedParticleFormulaUnits))
     {
-        int n; dict.ReadInt("@NucleatedParticleFormulaUnits", n);
+        int n; n = view.get(k::NucleatedParticleFormulaUnits);
         cfg.nucleated_particle_formula_units = n;
     }
 
-    if (dict.CheckOption("@SinteringDeferred"))
-        dict.ReadBool("@SinteringDeferred", cfg.sintering_deferred);
+    if (view.has(k::SinteringDeferred))
+        cfg.sintering_deferred = view.get(k::SinteringDeferred);
 
-    if (dict.CheckOption("@SinteringDpMinimum"))
+    if (view.has(k::SinteringDpMinimum))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SinteringDpMinimum", v, u);
+        std::tie(v, u) = view.get(k::SinteringDpMinimum);
         if (u == "m")        cfg.sintering_dp_min_m = v;
         else if (u == "mm")  cfg.sintering_dp_min_m = v * 1.e-3;
         else if (u == "nm")  cfg.sintering_dp_min_m = v * 1.e-9;
         else return std::unexpected(std::string{"@SinteringDpMinimum: allowed units: m | mm | nm"});
     }
 
-    if (dict.CheckOption("@SinteringTauMinimum"))
+    if (view.has(k::SinteringTauMinimum))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SinteringTauMinimum", v, u);
+        std::tie(v, u) = view.get(k::SinteringTauMinimum);
         if (u != "s") return std::unexpected(std::string{"@SinteringTauMinimum: allowed units: s"});
         cfg.sintering_tau_min_s = v;
     }
 
-    if (dict.CheckOption("@SinteringKMaximum"))
+    if (view.has(k::SinteringKMaximum))
     {
         double v; std::string u;
-        dict.ReadMeasure("@SinteringKMaximum", v, u);
+        std::tie(v, u) = view.get(k::SinteringKMaximum);
         if (u != "1/s") return std::unexpected(std::string{"@SinteringKMaximum: allowed units: 1/s"});
         cfg.sintering_k_max_per_s = v;
     }
 
-    if (dict.CheckOption("@As"))
+    if (view.has(k::As))
     {
         double v; std::string u;
-        dict.ReadMeasure("@As", v, u);
+        std::tie(v, u) = view.get(k::As);
         if (u != "s,K,m") return std::unexpected(std::string{"@As: allowed units: s,K,m"});
         cfg.sintering_As_s_K_m = v;
     }
 
-    if (dict.CheckOption("@Ts"))
+    if (view.has(k::Ts))
     {
         double v; std::string u;
-        dict.ReadMeasure("@Ts", v, u);
+        std::tie(v, u) = view.get(k::Ts);
         if (u != "K") return std::unexpected(std::string{"@Ts: allowed units: K"});
         cfg.sintering_Ts_K = v;
     }
 
-    if (dict.CheckOption("@ns"))
-        dict.ReadDouble("@ns", cfg.sintering_ns);
+    if (view.has(k::ns))
+        cfg.sintering_ns = view.get(k::ns);
 
-    if (dict.CheckOption("@SchmidtNumber"))
-        dict.ReadDouble("@SchmidtNumber", cfg.schmidt_number);
+    if (view.has(k::SchmidtNumber))
+        cfg.schmidt_number = view.get(k::SchmidtNumber);
 
-    if (dict.CheckOption("@MinimumNs"))
+    if (view.has(k::MinimumNs))
     {
         double v; std::string u;
-        dict.ReadMeasure("@MinimumNs", v, u);
+        std::tie(v, u) = view.get(k::MinimumNs);
         if (u == "#/m3")       cfg.ns_minimum_per_m3 = v;
         else if (u == "#/cm3") cfg.ns_minimum_per_m3 = v * 1.e6;
         else return std::unexpected(std::string{"@MinimumNs: allowed units: #/m3 | #/cm3"});
     }
 
-    if (dict.CheckOption("@MinimumFv"))
-        dict.ReadDouble("@MinimumFv", cfg.fv_minimum);
+    if (view.has(k::MinimumFv))
+        cfg.fv_minimum = view.get(k::MinimumFv);
 
-    if (dict.CheckOption("@DebugMode"))
-        dict.ReadBool("@DebugMode", cfg.debug_mode);
+    if (view.has(k::DebugMode))
+        cfg.debug_mode = view.get(k::DebugMode);
 
     return cfg;
 }

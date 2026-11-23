@@ -2,8 +2,8 @@
 |   MOM Library - Dictionary setup regression test                        |
 \*-----------------------------------------------------------------------*/
 
-// ParseConfig is a function template. This test intentionally instantiates it
-// with a dictionary test double, so it must see the header-only .tpp bodies even
+// ParseConfig is a function template. This test instantiates it with the
+// dictionaries it parses, so it must see the header-only .tpp bodies even
 // when the linked MOM target exposes the precompiled-library macro.
 #if defined(MOM_COMPILED_LIBRARY)
 #undef MOM_COMPILED_LIBRARY
@@ -17,6 +17,9 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <iomanip>
+#include <memory>
+#include <sstream>
 #include <unordered_map>
 #include <utility>
 
@@ -27,6 +30,8 @@
 namespace
 {
 
+// The values of a test dictionary, written as dictionary text and parsed by
+// the dictionary-parser library, so ParseConfig reads a real dictionary.
 struct FakeDictionary
 {
     std::unordered_map<std::string, bool> bools;
@@ -34,34 +39,26 @@ struct FakeDictionary
     std::unordered_map<std::string, double> doubles;
     std::unordered_map<std::string, std::string> strings;
     std::unordered_map<std::string, std::pair<double, std::string>> measures;
-    bool grammar_was_set = false;
+    std::shared_ptr<OpenSMOKEpp::DictionaryManager> manager;
 
-    template <typename Grammar>
-    void SetGrammar(Grammar&)
+    /** @brief Parses the values (once) and returns the dictionary. */
+    OpenSMOKEpp::Dictionary& dictionary()
     {
-        grammar_was_set = true;
-    }
-
-    [[nodiscard]] bool CheckOption(const char* key) const
-    {
-        const std::string k{key};
-        return bools.contains(k) || ints.contains(k) || doubles.contains(k) ||
-               strings.contains(k) || measures.contains(k);
-    }
-
-    void ReadBool(const char* key, bool& value) const { value = bools.at(std::string{key}); }
-
-    void ReadInt(const char* key, int& value) const { value = ints.at(std::string{key}); }
-
-    void ReadDouble(const char* key, double& value) const { value = doubles.at(std::string{key}); }
-
-    void ReadString(const char* key, std::string& value) const { value = strings.at(std::string{key}); }
-
-    void ReadMeasure(const char* key, double& value, std::string& units) const
-    {
-        const auto& entry = measures.at(std::string{key});
-        value = entry.first;
-        units = entry.second;
+        if (!manager)
+        {
+            std::ostringstream text;
+            text << std::setprecision(17);
+            text << "Dictionary test\n{\n";
+            for (const auto& [key, value] : bools)    text << "    " << key << " " << (value ? "true" : "false") << ";\n";
+            for (const auto& [key, value] : ints)     text << "    " << key << " " << value << ";\n";
+            for (const auto& [key, value] : doubles)  text << "    " << key << " " << value << ";\n";
+            for (const auto& [key, value] : strings)  text << "    " << key << " " << value << ";\n";
+            for (const auto& [key, value] : measures) text << "    " << key << " " << value.first << " " << value.second << ";\n";
+            text << "}\n";
+            manager = std::make_shared<OpenSMOKEpp::DictionaryManager>();
+            manager->ReadDictionariesFromString(text.str(), "test-dictionary");
+        }
+        return (*manager)("test");
     }
 };
 
@@ -292,9 +289,8 @@ void checkHMOMDictionarySetup()
     const auto thermo = buildSootThermo();
 
     auto parse_dict = buildHMOMDictionary();
-    auto cfg = MOM::HMOM<MOM::BasicThermoData>::ParseConfig(parse_dict);
+    auto cfg = MOM::HMOM<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
 
-    require(parse_dict.grammar_was_set, "ParseConfig did not install the HMOM grammar");
     require(cfg.has_value(), "HMOM ParseConfig returned an unexpected error");
     require(cfg->is_active, "@HMOM was not parsed");
     require(cfg->pah_species == "C2H2", "HMOM @PAH was not parsed");
@@ -312,9 +308,8 @@ void checkHMOMDictionarySetup()
 
     auto setup_dict = buildHMOMDictionary();
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "HMOM");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
-    require(setup_dict.grammar_was_set, "HMOM SetupFromDictionary did not invoke ParseConfig");
 
     const auto& hmom = std::get<MOM::HMOM<MOM::BasicThermoData>>(model);
     require(hmom.is_active(), "HMOM model was not activated");
@@ -334,9 +329,8 @@ void checkThreeEquationsDictionarySetup()
     const auto thermo = buildSootThermo();
 
     auto parse_dict = buildThreeEquationsDictionary();
-    auto cfg = MOM::ThreeEquations<MOM::BasicThermoData>::ParseConfig(parse_dict);
+    auto cfg = MOM::ThreeEquations<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
 
-    require(parse_dict.grammar_was_set, "ParseConfig did not install the ThreeEquations grammar");
     require(cfg.has_value(), "ThreeEquations ParseConfig returned an unexpected error");
     require(cfg->is_active, "ThreeEquations activation flag was not parsed");
     require(cfg->pah_species == "C2H2", "ThreeEquations @PAH was not parsed");
@@ -352,9 +346,8 @@ void checkThreeEquationsDictionarySetup()
 
     auto setup_dict = buildThreeEquationsDictionary();
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "ThreeEquations");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
-    require(setup_dict.grammar_was_set, "ThreeEquations SetupFromDictionary did not invoke ParseConfig");
 
     const auto& te = std::get<MOM::ThreeEquations<MOM::BasicThermoData>>(model);
     require(te.is_active(), "ThreeEquations model was not activated");
@@ -374,9 +367,8 @@ void checkBrookesMossDictionarySetup()
     const auto thermo = buildSootThermo();
 
     auto parse_dict = buildBrookesMossDictionary();
-    auto cfg = MOM::BrookesMoss<MOM::BasicThermoData>::ParseConfig(parse_dict);
+    auto cfg = MOM::BrookesMoss<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
 
-    require(parse_dict.grammar_was_set, "ParseConfig did not install the BrookesMoss grammar");
     require(cfg.has_value(), "BrookesMoss ParseConfig returned an unexpected error");
     require(cfg->is_active, "BrookesMoss activation flag was not parsed");
     require(cfg->precursors_species == "C2H2", "BrookesMoss @Precursors was not parsed");
@@ -394,9 +386,8 @@ void checkBrookesMossDictionarySetup()
 
     auto setup_dict = buildBrookesMossDictionary();
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "BrookesMoss");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
-    require(setup_dict.grammar_was_set, "BrookesMoss SetupFromDictionary did not invoke ParseConfig");
 
     const auto& bm = std::get<MOM::BrookesMoss<MOM::BasicThermoData>>(model);
     require(bm.is_active(), "BrookesMoss model was not activated");
@@ -417,9 +408,8 @@ void checkMetalOxideDictionarySetup()
     const auto thermo = buildMetalOxideThermo();
 
     auto parse_dict = buildMetalOxideDictionary();
-    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict);
+    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
 
-    require(parse_dict.grammar_was_set, "ParseConfig did not install the MetalOxide grammar");
     require(cfg.has_value(), "MetalOxide ParseConfig returned an unexpected error");
     require(cfg->is_active, "MetalOxide activation flag was not parsed");
     require(cfg->precursor_species == "TiOH4", "MetalOxide @Precursor was not parsed");
@@ -443,9 +433,8 @@ void checkMetalOxideDictionarySetup()
 
     auto setup_dict = buildMetalOxideDictionary();
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "MetalOxide");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
-    require(setup_dict.grammar_was_set, "MetalOxide SetupFromDictionary did not invoke ParseConfig");
 
     const auto& metaloxide = std::get<MOM::MetalOxide<MOM::BasicThermoData>>(model);
     require(metaloxide.is_active(), "MetalOxide model was not activated");
@@ -474,8 +463,7 @@ void checkMetalOxideLognormalDictionarySetup()
     parse_dict.strings["@ClosureModel"] = "lognormal";
     parse_dict.bools["@SinteringDeferred"] = false;
 
-    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict);
-    require(parse_dict.grammar_was_set, "MetalOxide lognormal ParseConfig did not install grammar");
+    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
     require(cfg.has_value(), "MetalOxide lognormal ParseConfig returned an unexpected error");
     require(cfg->closure_model == "lognormal", "MetalOxide @ClosureModel lognormal was not parsed");
     require(!cfg->sintering_deferred,
@@ -486,7 +474,7 @@ void checkMetalOxideLognormalDictionarySetup()
     setup_dict.bools["@SinteringDeferred"] = false;
 
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "MetalOxide");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
     const auto& metaloxide = std::get<MOM::MetalOxide<MOM::BasicThermoData>>(model);
     require(metaloxide.closure_model() == MOM::MetalOxide<MOM::BasicThermoData>::ClosureModel::Lognormal,
@@ -500,8 +488,7 @@ void checkMetalOxideDefaultClosureDictionarySetup()
     auto parse_dict = buildMetalOxideDictionary();
     parse_dict.strings.erase("@ClosureModel");
 
-    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict);
-    require(parse_dict.grammar_was_set, "MetalOxide default-closure ParseConfig did not install grammar");
+    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
     require(cfg.has_value(), "MetalOxide default-closure ParseConfig returned an unexpected error");
     require(cfg->closure_model == "monodisperse",
             "MetalOxide omitted @ClosureModel did not preserve monodisperse default");
@@ -510,7 +497,7 @@ void checkMetalOxideDefaultClosureDictionarySetup()
     setup_dict.strings.erase("@ClosureModel");
 
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "MetalOxide");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
     const auto& metaloxide = std::get<MOM::MetalOxide<MOM::BasicThermoData>>(model);
     require(metaloxide.closure_model() == MOM::MetalOxide<MOM::BasicThermoData>::ClosureModel::Monodisperse,
@@ -522,9 +509,8 @@ void checkMetalOxideGasStoichiometrySetup()
     const auto thermo = buildMetalOxideGasThermo();
 
     auto parse_dict = buildMetalOxideGasDictionary();
-    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict);
+    auto cfg = MOM::MetalOxide<MOM::BasicThermoData>::ParseConfig(parse_dict.dictionary());
 
-    require(parse_dict.grammar_was_set, "ParseConfig did not install the MetalOxide gas grammar");
     require(cfg.has_value(), "MetalOxide gas ParseConfig returned an unexpected error");
     require(cfg->gas_consumption, "MetalOxide gas @GasConsumption was not parsed");
     require(cfg->gas_stoichiometry.size() == 2u, "MetalOxide @GasStoichiometry was not parsed");
@@ -539,7 +525,7 @@ void checkMetalOxideGasStoichiometrySetup()
 
     auto setup_dict = buildMetalOxideGasDictionary();
     auto model = MOM::MakeAnyMomentMethod<MOM::BasicThermoData>(thermo, "MetalOxide");
-    MOM::SetupFromDictionary(model, setup_dict);
+    MOM::SetupFromDictionary(model, setup_dict.dictionary());
 
     auto& metaloxide = std::get<MOM::MetalOxide<MOM::BasicThermoData>>(model);
     require(metaloxide.gas_consumption(), "MetalOxide explicit gas-consumption flag was not applied");

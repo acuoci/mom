@@ -36,29 +36,131 @@
 #ifndef MOM_BrookesMoss_Grammar_H
 #define MOM_BrookesMoss_Grammar_H
 
-#include "Dictionary.h"
-#include "DictionaryManager.h"
-#include "DictionaryGrammar.h"
-#include "DictionaryKeyWord.h"
+#include "DictionaryTyped.h"
 
 /**
  * @file BrookesMoss_Grammar.h
- * @brief OpenSMOKE++ dictionary grammar for the BrookesMoss model.
+ * @brief Typed dictionary grammar (dictionary-parser) for the Brookes-Moss configuration.
+ *
+ * Measures are read as value and units and converted by ParseConfig.
  */
 
 namespace MOM
 {
-/**
- * @class BrookesMoss_Grammar
- * @brief Defines valid dictionary keywords for BrookesMoss configuration.
- */
-class BrookesMoss_Grammar : public OpenSMOKEpp::DictionaryGrammar
-{
-protected:
 
-    /** @brief Registers dictionary keywords, value types, and mandatory flags. */
-    virtual void DefineRules();
+/** @brief Keywords accepted by the BrookesMoss variant. */
+namespace BrookesMossKeys
+{
+using namespace OpenSMOKEpp::typed;
+
+/** @brief A measure: value followed by its units (converted by ParseConfig). */
+inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
+inline constexpr auto BrookesMoss = Key<"@BrookesMoss">(Boolean(), "BrookesMoss model: on/off (default: true)").Compulsory();
+
+// Process models
+inline constexpr auto NucleationModel = Key<"@NucleationModel">(Word(), "Nucleation model: 0=none, 1=BrookesMoss, 2=BrookesMossHall (default: 1)").Compulsory();
+inline constexpr auto SurfaceGrowthModel = Key<"@SurfaceGrowthModel">(Integer(), "Surface growth model: 0=off, 1=on (default: 1)").Compulsory();
+inline constexpr auto OxidationModel = Key<"@OxidationModel">(Word(), "Oxidation model: 0=none, 1=BrookesMoss, 2=BrookesMossHall (default: 1)").Compulsory();
+inline constexpr auto CoagulationModel = Key<"@CoagulationModel">(Integer(), "Coagulation model: 0=off, 1=on (default: 1)").Compulsory();
+inline constexpr auto ThermophoreticModel = Key<"@ThermophoreticModel">(Integer(), "Thermophoretic model: 0=off, 1=on (default: 0)").Compulsory();
+inline constexpr auto DebugMode = Key<"@DebugMode">(Boolean(), "Enable verbose diagnostic output (default: false)");
+
+// Gas species
+inline constexpr auto Precursors = Key<"@Precursors">(Word(), "Species to be assumed as soot precursors (example: @Precursors C2H2;)").Compulsory();
+inline constexpr auto SurfaceGrowthSpecies = Key<"@SurfaceGrowthSpecies">(Word(), "Species to be assumed as participating surface growth species (example: @SurfaceGrowthSpecies C2H2;)").Compulsory();
+inline constexpr auto Benzene = Key<"@Benzene">(Word(), "Benzene species used by BrookesMossHall kinetics");
+inline constexpr auto PhenylRadical = Key<"@PhenylRadical">(Word(), "Phenyl radical species used by BrookesMossHall kinetics");
+inline constexpr auto SootParticleDiameter = Key<"@SootParticleDiameter">(Measure, "Soot particle diameter (default: 1 nm)").Compulsory();
+inline constexpr auto SootParticleMolecularWeight = Key<"@SootParticleMolecularWeight">(Measure, "Soot particle molecular weight (default: 144 kg/kmol)").Compulsory();
+inline constexpr auto GasClosureDummySpecies = Key<"@GasClosureDummySpecies">(Word(), "Species to be assumed as gaseous dummy species (example: @GasClosureDummySpecies CSOOT;)").Compulsory();
+inline constexpr auto GasConsumption = Key<"@GasConsumption">(Boolean(), "Consumption of gaseous species is accounted for (default: true)").Compulsory();
+
+// Transport and radiation
+inline constexpr auto RadiativeHeatTransfer = Key<"@RadiativeHeatTransfer">(Boolean(), "Radiative heat transfer (default: true)");
+inline constexpr auto PlanckCoefficient = Key<"@PlanckCoefficient">(Word(), "Planck coefficient model: Smooke (default) | Kent | Sazhin | none");
+inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt number (default: 50)");
+
+// Soot properties
+inline constexpr auto SootDensity = Key<"@SootDensity">(Measure, "Density of soot particles (default: 1800 kg/m3)");
+
+// Brookes-Moss kinetic constants
+inline constexpr auto Calpha = Key<"@Calpha">(Measure, "Soot inception rate constant (default: 54 1/s)");
+inline constexpr auto Talpha = Key<"@Talpha">(Measure, "Activation temperature of soot inception (default: 21000 K)");
+inline constexpr auto Cbeta = Key<"@Cbeta">(Real(), "Model constant for coagulation rate (default: 1)");
+inline constexpr auto Cgamma = Key<"@Cgamma">(Measure, "Surface growth rate scaling factor (default: 11700 kg*m/kmol/s)");
+inline constexpr auto Tgamma = Key<"@Tgamma">(Measure, "Activation temperature of surface growth (default: 12100 K)");
+inline constexpr auto Comega = Key<"@Comega">(Measure, "Oxidation model constant (default: 105.8125 kgm/kmol/sqrt(K)/s)");
+inline constexpr auto EtaColl = Key<"@EtaColl">(Real(), "Collisional efficiency parameter (default: 0.04)");
+inline constexpr auto Coxid = Key<"@Coxid">(Real(), "Oxidation rate scaling parameter (default: 0.015)");
+inline constexpr auto NucleationExponent = Key<"@NucleationExponent">(Real(), "Exponent of concentration in nucleation (default: 1)");
+inline constexpr auto SurfaceGrowthExponent1 = Key<"@SurfaceGrowthExponent1">(Real(), "Exponent of concentration in surface growth (default: 1)");
+inline constexpr auto SurfaceGrowthExponent2 = Key<"@SurfaceGrowthExponent2">(Real(), "Exponent of mass concentration in surface growth (default: 1)");
+
+// Number-density normalization
+inline constexpr auto NsNorm = Key<"@NsNorm">(Measure, "Normalization factor (default: 1e15 #/m3)");
+
+// Brookes-Moss-Hall kinetic constants
+inline constexpr auto Calpha1 = Key<"@Calpha1">(Measure, "BrookesMossHall channel-1 inception rate constant (default: 127*10^8.88 kg*m3/kmol2/s)");
+inline constexpr auto Talpha1 = Key<"@Talpha1">(Measure, "Activation temperature of soot inception (default: 4378 K)");
+inline constexpr auto Calpha2 = Key<"@Calpha2">(Measure, "BrookesMossHall channel-2 inception rate constant (default: 178*10^9.50 kg*m3/kmol2/s)");
+inline constexpr auto Talpha2 = Key<"@Talpha2">(Measure, "Activation temperature of soot inception (default: 6390 K)");
+inline constexpr auto Comega2 = Key<"@Comega2">(Measure, "Model constant for soot oxidation (default: 8903.51 kg*m/kmol/s/sqrt(K))");
+inline constexpr auto Tomega2 = Key<"@Tomega2">(Measure, "Activation temperature of soot oxidation (default: 19778 K)");
+
+// namespace MOM
+} // namespace BrookesMossKeys
+
+/**
+ * @struct BrookesMoss_Grammar
+ * @brief Typed grammar of the dictionary keywords accepted by the BrookesMoss variant.
+ */
+struct BrookesMoss_Grammar : OpenSMOKEpp::typed::Grammar<BrookesMoss_Grammar>
+{
+    static constexpr std::string_view display_name = "Brookes-Moss";
+
+    static constexpr auto keys = []
+    {
+        namespace k = BrookesMossKeys;
+        return OpenSMOKEpp::typed::Keys(k::BrookesMoss,
+                                        k::NucleationModel,
+                                        k::SurfaceGrowthModel,
+                                        k::OxidationModel,
+                                        k::CoagulationModel,
+                                        k::ThermophoreticModel,
+                                        k::DebugMode,
+                                        k::Precursors,
+                                        k::SurfaceGrowthSpecies,
+                                        k::Benzene,
+                                        k::PhenylRadical,
+                                        k::SootParticleDiameter,
+                                        k::SootParticleMolecularWeight,
+                                        k::GasClosureDummySpecies,
+                                        k::GasConsumption,
+                                        k::RadiativeHeatTransfer,
+                                        k::PlanckCoefficient,
+                                        k::SchmidtNumber,
+                                        k::SootDensity,
+                                        k::Calpha,
+                                        k::Talpha,
+                                        k::Cbeta,
+                                        k::Cgamma,
+                                        k::Tgamma,
+                                        k::Comega,
+                                        k::EtaColl,
+                                        k::Coxid,
+                                        k::NucleationExponent,
+                                        k::SurfaceGrowthExponent1,
+                                        k::SurfaceGrowthExponent2,
+                                        k::NsNorm,
+                                        k::Calpha1,
+                                        k::Talpha1,
+                                        k::Calpha2,
+                                        k::Talpha2,
+                                        k::Comega2,
+                                        k::Tomega2);
+    }();
 };
+
 } // namespace MOM
 
 #endif // MOM_BrookesMoss_Grammar_H
