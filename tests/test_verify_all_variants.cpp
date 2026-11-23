@@ -1160,7 +1160,7 @@ static bool validateMetalOxideLognormalClosureState()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
 
     const double invMW = std::inner_product(
         Y.begin(),
@@ -1397,7 +1397,7 @@ static bool validateMetalOxideLognormalLimitingCases()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
     constexpr double mu = 4.e-5;
 
     const double invMW = std::inner_product(
@@ -1615,7 +1615,7 @@ static bool validateMetalOxideLognormalPaper0DCases()
     using Access = MOM::detail::MetalOxideTestAccess<MOM::BasicThermoData>;
 
     constexpr double pi = 3.141592653589793238462643383279502884;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
     constexpr double NavKmol = 6.02214076e26;
     constexpr double T = 1850.;
     constexpr double P = 101325.;
@@ -1909,7 +1909,7 @@ static bool validateMetalOxideSinteringRateCap()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
     constexpr double kMax = 3.;
 
     const double invMW = std::inner_product(
@@ -2099,7 +2099,7 @@ static bool validateMetalOxideLognormalCoagulation()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
     constexpr double kB = 1.380649e-23;
     constexpr double pi = 3.141592653589793238462643383279502884;
     constexpr double epsCoag = 2.2;
@@ -2262,7 +2262,7 @@ static bool validateMetalOxideLognormalCondensation()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
     constexpr double kB = 1.380649e-23;
     constexpr double NavKmol = 6.02214076e26;
     constexpr double pi = 3.141592653589793238462643383279502884;
@@ -2442,7 +2442,7 @@ static bool validateMetalOxideLognormalSintering()
 
     constexpr double T = 1500.;
     constexpr double P = 101325.;
-    constexpr double R = 8314.46261815324;
+    constexpr double R = 8314.4621;
 
     const double invMW = std::inner_product(
         Y.begin(),

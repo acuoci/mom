@@ -834,7 +834,7 @@ protected:
     static constexpr double kB_          = 1.380649e-23;     //!< Boltzmann constant [J/K].
     static constexpr double Nav_mol_     = 6.02214076e23;    //!< Avogadro number [#/mol].
     static constexpr double Nav_kmol_    = 6.02214076e26;    //!< Avogadro number [#/kmol].
-    static constexpr double Rgas_        = 8314.46261815324; //!< Ideal gas constant [J/kmol/K].
+    static constexpr double Rgas_        = 8314.4621;        //!< Ideal gas constant [J/kmol/K] (CODATA 2010, as OpenSMOKE++).
     static constexpr double Rgas_mol_    = Rgas_ / 1000.;   //!< Ideal gas constant [J/mol/K].
     static constexpr double WC_          = 12.011;           //!< Carbon standard atomic weight [kg/kmol].
 

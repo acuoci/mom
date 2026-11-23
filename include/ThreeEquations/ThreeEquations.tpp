@@ -67,7 +67,7 @@ inline double SmoothHeaviside(double x, double eps) noexcept
 }
 
 // Gas constant used by the non-member Arrhenius helper [J/mol/K].
-static constexpr double kRgas_mol = 8.31446261815324;
+static constexpr double kRgas_mol = 8.3144621; // [J/mol/K] (CODATA 2010, as OpenSMOKE++)
 
 /** @brief Arrhenius rate with A in CGS units and E in [J/mol]. */
 inline double Arrhenius_cgs(double A, double n, double E_J_mol, double T) noexcept
