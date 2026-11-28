@@ -58,6 +58,9 @@ namespace dim = OpenSMOKEpp::units::dim;
 
 /** @brief A kinetic constant: value followed by its units label (checked by ParseConfig). */
 inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
+/** @brief An activation energy: any molar energy (kJ/mol, kcal/mol, J/mol, ...), read in kJ/mol
+ * (input in kJ/mol is used unchanged). */
+inline constexpr auto activation_energy = Quantity(dim::MolarEnergy).In("kJ/mol");
 
 // Process and transport model switches.
 inline constexpr auto HMOM = Key<"@HMOM">(Boolean(), "Hybrid Method of Moments: on/off (default: true)").Compulsory();
@@ -96,34 +99,34 @@ inline constexpr auto A1f = Key<"@A1f">(Measure, "Frequency factor reaction 1 (f
 inline constexpr auto A1b = Key<"@A1b">(Measure, "Frequency factor reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 6.44e-1 cm3,mol,s)");
 inline constexpr auto n1f = Key<"@n1f">(Real(), "Temperature exponent reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 3.33)");
 inline constexpr auto n1b = Key<"@n1b">(Real(), "Temperature exponent reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 3.79)");
-inline constexpr auto E1f = Key<"@E1f">(Measure, "Activation energy reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.09 kJ/mol)");
-inline constexpr auto E1b = Key<"@E1b">(Measure, "Activation energy reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 27.96 kJ/mol)");
+inline constexpr auto E1f = Key<"@E1f">(activation_energy, "Activation energy reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.09 kJ/mol)");
+inline constexpr auto E1b = Key<"@E1b">(activation_energy, "Activation energy reaction 1 (backward): Soot-H + OH = Soot* + H2O (default: 27.96 kJ/mol)");
 
 // Reaction 2: Soot-H + H = Soot* + H2
 inline constexpr auto A2f = Key<"@A2f">(Measure, "Frequency factor reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 1e8 cm3,mol,s)");
 inline constexpr auto A2b = Key<"@A2b">(Measure, "Frequency factor reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 8.68e4 cm3,mol,s)");
 inline constexpr auto n2f = Key<"@n2f">(Real(), "Temperature exponent reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 1.80)");
 inline constexpr auto n2b = Key<"@n2b">(Real(), "Temperature exponent reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 2.36)");
-inline constexpr auto E2f = Key<"@E2f">(Measure, "Activation energy reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 68.42 kJ/mol)");
-inline constexpr auto E2b = Key<"@E2b">(Measure, "Activation energy reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 25.46 kJ/mol)");
+inline constexpr auto E2f = Key<"@E2f">(activation_energy, "Activation energy reaction 2 (forward): Soot-H + H = Soot* + H2 (default: 68.42 kJ/mol)");
+inline constexpr auto E2b = Key<"@E2b">(activation_energy, "Activation energy reaction 2 (backward): Soot-H + H = Soot* + H2 (default: 25.46 kJ/mol)");
 
 // Reaction 3: Soot-H = Soot* + H
 inline constexpr auto A3f = Key<"@A3f">(Measure, "Frequency factor reaction 3 (forward): Soot-H = Soot* + H (default: 1.13e16 cm3,mol,s)");
 inline constexpr auto A3b = Key<"@A3b">(Measure, "Frequency factor reaction 3 (backward): Soot-H = Soot* + H (default: 4.17e13 cm3,mol,s)");
 inline constexpr auto n3f = Key<"@n3f">(Real(), "Temperature exponent reaction 3 (forward): Soot-H = Soot* + H (default: -0.06)");
 inline constexpr auto n3b = Key<"@n3b">(Real(), "Temperature exponent reaction 3 (backward): Soot-H = Soot* + H (default: 0.15)");
-inline constexpr auto E3f = Key<"@E3f">(Measure, "Activation energy reaction 3 (forward): Soot-H = Soot* + H (default: 476.05 kJ/mol)");
-inline constexpr auto E3b = Key<"@E3b">(Measure, "Activation energy reaction 3 (backward): Soot-H = Soot* + H (default: 0 kJ/mol)");
+inline constexpr auto E3f = Key<"@E3f">(activation_energy, "Activation energy reaction 3 (forward): Soot-H = Soot* + H (default: 476.05 kJ/mol)");
+inline constexpr auto E3b = Key<"@E3b">(activation_energy, "Activation energy reaction 3 (backward): Soot-H = Soot* + H (default: 0 kJ/mol)");
 
 // Reaction 4: Soot* + C2H2 => Soot-H
 inline constexpr auto A4 = Key<"@A4">(Measure, "Frequency factor reaction 4: Soot* + C2H2 => Soot-H (default: 2.52e9 cm3,mol,s)");
 inline constexpr auto n4 = Key<"@n4">(Real(), "Temperature exponent reaction 4: Soot* + C2H2 => Soot-H (default: 1.10)");
-inline constexpr auto E4 = Key<"@E4">(Measure, "Activation energy reaction 4: Soot* + C2H2 => Soot-H (default: 17.13 kJ/mol)");
+inline constexpr auto E4 = Key<"@E4">(activation_energy, "Activation energy reaction 4: Soot* + C2H2 => Soot-H (default: 17.13 kJ/mol)");
 
 // Reaction 5: Soot* + O2 => Soot-H + 2CO
 inline constexpr auto A5 = Key<"@A5">(Measure, "Frequency factor reaction 5: Soot* + O2 => Soot-H + 2CO (default: 2.20e12 cm3,mol,s)");
 inline constexpr auto n5 = Key<"@n5">(Real(), "Temperature exponent reaction 5: Soot* + O2 => Soot-H + 2CO (default: 0)");
-inline constexpr auto E5 = Key<"@E5">(Measure, "Activation energy reaction 5: Soot* + O2 => Soot-H + 2CO (default: 31.38 kJ/mol)");
+inline constexpr auto E5 = Key<"@E5">(activation_energy, "Activation energy reaction 5: Soot* + O2 => Soot-H + 2CO (default: 31.38 kJ/mol)");
 
 // Reaction 6: Soot-H + OH => Soot-H + CO
 inline constexpr auto Efficiency6 = Key<"@Efficiency6">(Real(), "Efficiency reaction 6: Soot-H + OH => Soot-H + CO (default: 0.13)");

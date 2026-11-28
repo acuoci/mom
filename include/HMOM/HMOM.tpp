@@ -1818,28 +1818,15 @@ HMOM<Thermo>::ParseConfig(DictType& dict)
         if (auto r = readA(k::A5, "@A5", cfg.A5);  !r) return std::unexpected(r.error());
     }
 
-    // HACA activation energies [kJ/mol].
-    {
-        double v; std::string u;
-        auto readE = [&](const auto& key, const char* name, double& field) -> std::expected<void, std::string>
-        {
-            if (view.has(key)) {
-                std::tie(v, u) = view.get(key);
-                if (u != "kJ/mol")
-                    return std::unexpected(std::string{name} + ": allowed units: kJ/mol");
-                field = v;
-            }
-            return {};
-        };
-        if (auto r = readE(k::E1f, "@E1f", cfg.E1f); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E1b, "@E1b", cfg.E1b); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E2f, "@E2f", cfg.E2f); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E2b, "@E2b", cfg.E2b); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E3f, "@E3f", cfg.E3f); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E3b, "@E3b", cfg.E3b); !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E4, "@E4", cfg.E4);  !r) return std::unexpected(r.error());
-        if (auto r = readE(k::E5, "@E5", cfg.E5);  !r) return std::unexpected(r.error());
-    }
+    // HACA activation energies (any molar energy, read in kJ/mol).
+    if (view.has(k::E1f)) cfg.E1f = view.get(k::E1f);
+    if (view.has(k::E1b)) cfg.E1b = view.get(k::E1b);
+    if (view.has(k::E2f)) cfg.E2f = view.get(k::E2f);
+    if (view.has(k::E2b)) cfg.E2b = view.get(k::E2b);
+    if (view.has(k::E3f)) cfg.E3f = view.get(k::E3f);
+    if (view.has(k::E3b)) cfg.E3b = view.get(k::E3b);
+    if (view.has(k::E4)) cfg.E4 = view.get(k::E4);
+    if (view.has(k::E5)) cfg.E5 = view.get(k::E5);
 
     // Temperature exponents
     if (view.has(k::n1f)) cfg.n1f = view.get(k::n1f);

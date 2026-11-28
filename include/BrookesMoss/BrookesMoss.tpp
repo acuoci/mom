@@ -1008,12 +1008,7 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
         cfg.ns_norm = view.get(k::NsNorm);
 
     if (view.has(k::Calpha))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Calpha);
-        if (u != "1/s") return std::unexpected(std::string{"@Calpha: allowed units: 1/s"});
-        cfg.calpha = v;
-    }
+        cfg.calpha = view.get(k::Calpha);
 
     if (view.has(k::Talpha))
         cfg.talpha = view.get(k::Talpha);
@@ -1021,24 +1016,13 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     if (view.has(k::Cbeta)) cfg.cbeta = view.get(k::Cbeta);
 
     if (view.has(k::Cgamma))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Cgamma);
-        if (u != "kg*m/kmol/s") return std::unexpected(std::string{"@Cgamma: allowed units: kg*m/kmol/s"});
-        cfg.cgamma = v;
-    }
+        cfg.cgamma = view.get(k::Cgamma);
 
     if (view.has(k::Tgamma))
         cfg.tgamma = view.get(k::Tgamma);
 
     if (view.has(k::Comega))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Comega);
-        if (u != "kg*m/kmol/sqrt(K)/s")
-            return std::unexpected(std::string{"@Comega: allowed units: kg*m/kmol/sqrt(K)/s"});
-        cfg.comega = v;
-    }
+        cfg.comega = view.get(k::Comega);
 
     if (view.has(k::EtaColl))  cfg.eta_coll = view.get(k::EtaColl);
     if (view.has(k::Coxid))    cfg.coxid = view.get(k::Coxid);
@@ -1048,37 +1032,19 @@ BrookesMoss<Thermo>::ParseConfig(DictType& dict)
     if (view.has(k::SurfaceGrowthExponent2)) cfg.sg_exponent2 = view.get(k::SurfaceGrowthExponent2);
     
     if (view.has(k::Calpha1))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Calpha1);
-        if (u != "kg*m3/kmol2/s")
-            return std::unexpected(std::string{"@Calpha1: allowed units: kg*m3/kmol2/s"});
-        cfg.calpha1_bmh = v;
-    }
+        cfg.calpha1_bmh = view.get(k::Calpha1);
 
     if (view.has(k::Talpha1))
         cfg.talpha1_bmh = view.get(k::Talpha1);
 
     if (view.has(k::Calpha2))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Calpha2);
-        if (u != "kg*m3/kmol2/s")
-            return std::unexpected(std::string{"@Calpha2: allowed units: kg*m3/kmol2/s"});
-        cfg.calpha2_bmh = v;
-    }    
+        cfg.calpha2_bmh = view.get(k::Calpha2);    
 
     if (view.has(k::Talpha2))
         cfg.talpha2_bmh = view.get(k::Talpha2);
 
     if (view.has(k::Comega2))
-    {
-        double v; std::string u;
-        std::tie(v, u) = view.get(k::Comega2);
-        if (u != "kg*m/kmol/s/sqrt(K)")
-            return std::unexpected(std::string{"@Comega2: allowed units: kg*m/kmol/s/sqrt(K)"});
-        cfg.comega2_bmh = v;
-    }        
+        cfg.comega2_bmh = view.get(k::Comega2);        
     
     if (view.has(k::Tomega2))
         cfg.tomega2_bmh = view.get(k::Tomega2);

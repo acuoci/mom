@@ -42,9 +42,11 @@
  * @file BrookesMoss_Grammar.h
  * @brief Typed dictionary grammar (dictionary-parser) for the Brookes-Moss configuration.
  *
- * Measures with a physical dimension are converted to SI by the library (any
- * unit of that dimension is accepted). Kinetic constants whose units depend
- * on other exponents are value and units, checked by ParseConfig.
+ * Measures with a physical dimension, the model constants included, are
+ * converted to SI by the library (any unit of that dimension is accepted, in
+ * any order of the factors: kg*m/kmol/s/sqrt(K) = kg*m/kmol/sqrt(K)/s).
+ * As in OpenSMOKE++, the dimensions of @Cgamma and @Calpha1/@Calpha2 are those
+ * of the default exponents.
  */
 
 namespace MOM
@@ -55,9 +57,8 @@ namespace BrookesMossKeys
 {
 using namespace OpenSMOKEpp::typed;
 namespace dim = OpenSMOKEpp::units::dim;
+using OpenSMOKEpp::units::Rational;
 
-/** @brief A kinetic constant: value followed by its units label (checked by ParseConfig). */
-inline constexpr auto Measure = Record(Field("value", Real()), Field("units", Word()));
 inline constexpr auto BrookesMoss = Key<"@BrookesMoss">(Boolean(), "BrookesMoss model: on/off (default: true)").Compulsory();
 
 // Process models
@@ -87,12 +88,12 @@ inline constexpr auto SchmidtNumber = Key<"@SchmidtNumber">(Real(), "Schmidt num
 inline constexpr auto SootDensity = Key<"@SootDensity">(Quantity(dim::Density), "Density of soot particles (default: 1800 kg/m3)");
 
 // Brookes-Moss kinetic constants
-inline constexpr auto Calpha = Key<"@Calpha">(Measure, "Soot inception rate constant (default: 54 1/s)");
+inline constexpr auto Calpha = Key<"@Calpha">(Quantity(dim::Frequency), "Soot inception rate constant (default: 54 1/s)");
 inline constexpr auto Talpha = Key<"@Talpha">(Quantity(dim::TemperatureDifference), "Activation temperature of soot inception (default: 21000 K)");
 inline constexpr auto Cbeta = Key<"@Cbeta">(Real(), "Model constant for coagulation rate (default: 1)");
-inline constexpr auto Cgamma = Key<"@Cgamma">(Measure, "Surface growth rate scaling factor (default: 11700 kg*m/kmol/s)");
+inline constexpr auto Cgamma = Key<"@Cgamma">(Quantity(dim::Mass * dim::Length / dim::Amount / dim::Time), "Surface growth rate scaling factor (default: 11700 kg*m/kmol/s)");
 inline constexpr auto Tgamma = Key<"@Tgamma">(Quantity(dim::TemperatureDifference), "Activation temperature of surface growth (default: 12100 K)");
-inline constexpr auto Comega = Key<"@Comega">(Measure, "Oxidation model constant (default: 105.8125 kg*m/kmol/sqrt(K)/s)");
+inline constexpr auto Comega = Key<"@Comega">(Quantity(dim::Mass * dim::Length / dim::Amount / dim::Time / dim::Temperature.pow(Rational::make(1, 2))), "Oxidation model constant (default: 105.8125 kg*m/kmol/sqrt(K)/s)");
 inline constexpr auto EtaColl = Key<"@EtaColl">(Real(), "Collisional efficiency parameter (default: 0.04)");
 inline constexpr auto Coxid = Key<"@Coxid">(Real(), "Oxidation rate scaling parameter (default: 0.015)");
 inline constexpr auto NucleationExponent = Key<"@NucleationExponent">(Real(), "Exponent of concentration in nucleation (default: 1)");
@@ -103,11 +104,11 @@ inline constexpr auto SurfaceGrowthExponent2 = Key<"@SurfaceGrowthExponent2">(Re
 inline constexpr auto NsNorm = Key<"@NsNorm">(Quantity(dim::NumberDensity), "Normalization factor (default: 1e15 #/m3)");
 
 // Brookes-Moss-Hall kinetic constants
-inline constexpr auto Calpha1 = Key<"@Calpha1">(Measure, "BrookesMossHall channel-1 inception rate constant (default: 127*10^8.88 kg*m3/kmol2/s)");
+inline constexpr auto Calpha1 = Key<"@Calpha1">(Quantity(dim::Mass * dim::Volume / (dim::Amount * dim::Amount) / dim::Time), "BrookesMossHall channel-1 inception rate constant (default: 127*10^8.88 kg*m3/kmol2/s)");
 inline constexpr auto Talpha1 = Key<"@Talpha1">(Quantity(dim::TemperatureDifference), "Activation temperature of soot inception (default: 4378 K)");
-inline constexpr auto Calpha2 = Key<"@Calpha2">(Measure, "BrookesMossHall channel-2 inception rate constant (default: 178*10^9.50 kg*m3/kmol2/s)");
+inline constexpr auto Calpha2 = Key<"@Calpha2">(Quantity(dim::Mass * dim::Volume / (dim::Amount * dim::Amount) / dim::Time), "BrookesMossHall channel-2 inception rate constant (default: 178*10^9.50 kg*m3/kmol2/s)");
 inline constexpr auto Talpha2 = Key<"@Talpha2">(Quantity(dim::TemperatureDifference), "Activation temperature of soot inception (default: 6390 K)");
-inline constexpr auto Comega2 = Key<"@Comega2">(Measure, "Model constant for soot oxidation (default: 8903.51 kg*m/kmol/s/sqrt(K))");
+inline constexpr auto Comega2 = Key<"@Comega2">(Quantity(dim::Mass * dim::Length / dim::Amount / dim::Time / dim::Temperature.pow(Rational::make(1, 2))), "Model constant for soot oxidation (default: 8903.51 kg*m/kmol/s/sqrt(K))");
 inline constexpr auto Tomega2 = Key<"@Tomega2">(Quantity(dim::TemperatureDifference), "Activation temperature of soot oxidation (default: 19778 K)");
 
 // namespace MOM
