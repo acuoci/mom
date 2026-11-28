@@ -92,7 +92,7 @@ inline constexpr auto SurfaceDensityCorrectionCoefficient = Key<"@SurfaceDensity
 inline constexpr auto SurfaceDensityCorrectionCoefficientA1 = Key<"@SurfaceDensityCorrectionCoefficientA1">(Real(), "SurfaceDensityCorrectionCoefficientA1 (default: 12.65)");
 inline constexpr auto SurfaceDensityCorrectionCoefficientA2 = Key<"@SurfaceDensityCorrectionCoefficientA2">(Real(), "SurfaceDensityCorrectionCoefficientA2 (default: -0.00563 1/K)");
 inline constexpr auto SurfaceDensityCorrectionCoefficientB1 = Key<"@SurfaceDensityCorrectionCoefficientB1">(Real(), "SurfaceDensityCorrectionCoefficientB1 (default: -1.38 [-])");
-inline constexpr auto SurfaceDensityCorrectionCoefficientB2 = Key<"@SurfaceDensityCorrectionCoefficientB2">(Real(), "SurfaceDensityCorrectionCoefficientB2 (default: 0.00069 1/K)");
+inline constexpr auto SurfaceDensityCorrectionCoefficientB2 = Key<"@SurfaceDensityCorrectionCoefficientB2">(Real(), "SurfaceDensityCorrectionCoefficientB2 (default: 0.00068 1/K)");
 
 // Reaction 1: Soot-H + OH = Soot* + H2O
 inline constexpr auto A1f = Key<"@A1f">(Measure, "Frequency factor reaction 1 (forward): Soot-H + OH = Soot* + H2O (default: 6.72e1 cm3,mol,s)");

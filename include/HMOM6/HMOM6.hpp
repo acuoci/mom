@@ -168,7 +168,7 @@ public:
         double surf_dens_a1 = 12.65;    //!< Correction coefficient A1 [-]
         double surf_dens_a2 = -0.00563; //!< Correction coefficient A2 [1/K]
         double surf_dens_b1 = -1.38;    //!< Correction coefficient B1 [-]
-        double surf_dens_b2 =  0.00069; //!< Correction coefficient B2 [1/K]
+        double surf_dens_b2 =  0.00068; //!< Correction coefficient B2 [1/K]
 
         // ---- Additional process model selection ------------------------------
         int continuous_coagulation_model = 1; //!< Coagulation (continuum) model

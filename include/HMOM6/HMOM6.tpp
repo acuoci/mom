@@ -783,7 +783,7 @@ void HMOM6<Thermo>::CalculateAlphaCoefficient()
     if (!std::isfinite(mu1) || mu1 <= 1.)
         return;
 
-    const double logMu1 = std::log(mu1);
+    const double logMu1 = std::log10(mu1); // decimal logarithm (Appel et al., 2000)
     if (!std::isfinite(logMu1) || std::fabs(logMu1) < 1.e-12)
         return;
 

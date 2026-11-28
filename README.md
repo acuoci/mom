@@ -556,7 +556,7 @@ Dictionary HMOM
 | `@SurfaceDensityCorrectionCoefficientA1` | `double` | Any scalar | `12.65` | Coefficient `A1` for the surface-density correction. |
 | `@SurfaceDensityCorrectionCoefficientA2` | `double` | Any scalar | `-0.00563` | Coefficient `A2` for the surface-density correction `[1/K]`. |
 | `@SurfaceDensityCorrectionCoefficientB1` | `double` | Any scalar | `-1.38` | Coefficient `B1` for the surface-density correction. |
-| `@SurfaceDensityCorrectionCoefficientB2` | `double` | Any scalar | `0.00069` | Coefficient `B2` for the surface-density correction `[1/K]`. |
+| `@SurfaceDensityCorrectionCoefficientB2` | `double` | Any scalar | `0.00068` | Coefficient `B2` for the surface-density correction `[1/K]`. |
 
 ### PAH Sticking Coefficient
 
