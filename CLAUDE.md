@@ -9,9 +9,9 @@ Out-of-source only, in `build/`. Never configure in the repo root.
 
 ```bash
 # Core only (dictionary OFF)
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEIGEN3_DIR=$EIGEN3_DIR
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEIGEN3_INCLUDE_DIR=$EIGEN3_DIR
 # With typed-grammar dictionary support
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEIGEN3_DIR=$EIGEN3_DIR \
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEIGEN3_INCLUDE_DIR=$EIGEN3_DIR \
       -DMOM_USE_DICTIONARY=ON -DDICTIONARY_DIR=$DICTIONARY_DIR
 cmake --build build -j
 ctest --test-dir build --output-on-failure

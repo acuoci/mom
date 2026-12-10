@@ -1,9 +1,52 @@
 @PACKAGE_INIT@
 
-include(CMakeFindDependencyMacro)
+# MOM package configuration.
+#
+#   find_package(MOM 0.1 REQUIRED)
+#   target_link_libraries(MySolver PRIVATE MOM::MOM)          # precompiled
+#   target_link_libraries(MySolver PRIVATE MOM::MOM_headers)  # header-only
+#
+# MOM_USE_DICTIONARY tells whether this build has dictionary support.
 
-# Eigen3 is a public dependency — the consumer must have it available
-find_dependency(Eigen3 3.4 REQUIRED NO_MODULE)
+set(MOM_USE_DICTIONARY @MOM_USE_DICTIONARY@)
+
+# Eigen: the consumer's Eigen if any, otherwise the one MOM was built with.
+if(NOT TARGET Eigen3::Eigen)
+    find_package(Eigen3 3.4...<6 CONFIG QUIET)
+endif()
+if(NOT TARGET Eigen3::Eigen)
+    set(_MOM_eigen_include_dir "@MOM_CONFIG_EIGEN3_INCLUDE_DIR@")
+    if(_MOM_eigen_include_dir AND EXISTS "${_MOM_eigen_include_dir}/Eigen/Core")
+        add_library(Eigen3::Eigen INTERFACE IMPORTED)
+        set_target_properties(Eigen3::Eigen PROPERTIES
+            INTERFACE_INCLUDE_DIRECTORIES "${_MOM_eigen_include_dir}")
+    else()
+        set(MOM_FOUND FALSE)
+        set(MOM_NOT_FOUND_MESSAGE
+            "MOM needs Eigen (>= 3.4): set Eigen3_DIR or CMAKE_PREFIX_PATH")
+        return()
+    endif()
+    unset(_MOM_eigen_include_dir)
+endif()
+
+# dictionary-parser: DICTIONARY_DIR of the consumer, otherwise the tree MOM
+# was built with.
+if(MOM_USE_DICTIONARY AND NOT TARGET DictionaryParser::dictionary_parser)
+    if(NOT DICTIONARY_DIR)
+        set(DICTIONARY_DIR "@MOM_CONFIG_DICTIONARY_DIR@")
+    endif()
+    set(_MOM_module_path "${CMAKE_MODULE_PATH}")
+    list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
+    find_package(DictionaryParser MODULE QUIET)
+    set(CMAKE_MODULE_PATH "${_MOM_module_path}")
+    unset(_MOM_module_path)
+    if(NOT DictionaryParser_FOUND)
+        set(MOM_FOUND FALSE)
+        set(MOM_NOT_FOUND_MESSAGE
+            "MOM was built with dictionary support: set DICTIONARY_DIR to the dictionary-parser tree")
+        return()
+    endif()
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/MOMTargets.cmake")
 

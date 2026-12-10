@@ -1091,11 +1091,53 @@ Variant-specific columns are emitted through optional
 
 | Component | Minimum |
 |---|---|
-| C++ compiler | C++20-capable compiler |
-| CMake | 3.20 |
-| Eigen | 3.4 |
+| C++ compiler | C++20 (C++23 with `MOM_USE_DICTIONARY=ON`) |
+| CMake | 3.21 |
+| Eigen | 3.4 (5.x supported) |
+| dictionary-parser | only with `MOM_USE_DICTIONARY=ON` |
+
+### Typical Build
+
+Out-of-source builds only; the build type defaults to `Release`.
+
+```bash
+cmake -S . -B build
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix /path/to/install
+```
+
+With dictionary support (dictionary-parser must already be built in its `build/` folder):
+
+```bash
+cmake -S . -B build -DMOM_USE_DICTIONARY=ON -DDICTIONARY_DIR=/path/to/dictionary-parser
+```
+
+### Options and Paths
+
+| Cache entry | Default | Description |
+|---|---:|---|
+| `MOM_BUILD_SHARED` | `OFF` | Build `libMOM` as a shared library |
+| `MOM_USE_DICTIONARY` | `OFF` | Dictionary setup of the variants (C++23) |
+| `MOM_BUILD_TESTS` | `ON` top-level, `OFF` as subproject | Build the tests |
+| `MOM_INSTALL` | `ON` top-level, `OFF` as subproject | Generate install rules and the CMake package |
+| `MOM_WARNINGS_AS_ERRORS` | `OFF` | Treat compiler warnings as errors |
+| `MOM_FETCH_EIGEN` | `OFF` | Download Eigen 3.4.0 when it is not found |
+| `EIGEN3_INCLUDE_DIR` | empty | Eigen include directory (containing `Eigen/Core`); empty: `find_package(Eigen3)`, which honours `Eigen3_DIR` and `CMAKE_PREFIX_PATH` |
+| `DICTIONARY_DIR` | empty | dictionary-parser tree (`include/`, `build/`); required with `MOM_USE_DICTIONARY=ON` |
+
+`EIGEN3_DIR`, the former name of `EIGEN3_INCLUDE_DIR`, is still accepted with a deprecation warning.
 
 ### CMake Integration
+
+As an installed package:
+
+```cmake
+find_package(MOM 0.1 REQUIRED)
+target_link_libraries(MySolver PRIVATE MOM::MOM)
+```
+
+As a subproject:
 
 ```cmake
 add_subdirectory(MOM)
@@ -1108,27 +1150,15 @@ For solvers instantiating templates with custom thermo backends, use the header 
 target_link_libraries(MySolver PRIVATE MOM::MOM_headers)
 ```
 
-### Build Options
-
-| Option | Default | Description |
-|---|---:|---|
-| `MOM_BUILD_SHARED` | `OFF` | Build shared library |
-| `MOM_BUILD_TESTS` | `ON` | Build tests |
-| `MOM_INSTALL` | `ON` | Generate install rules |
-| `MOM_USE_DICTIONARY` | `OFF` | Enable OpenSMOKE++ dictionary parsing |
-
-### Typical Build
-
-```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-```
+`MOM::MOM` and `MOM::MOM_headers` carry the same usage requirements (Eigen, C++ standard,
+dictionary support); `MOM::MOM` adds the precompiled `BasicThermoData` instantiations.
+A parent project can provide its own `Eigen3::Eigen` or `DictionaryParser::dictionary_parser`
+target before adding MOM; it is then used as it is.
 
 Recommended production flags:
 
 ```bash
--std=c++20 -O3 -march=native
+-O3 -march=native
 ```
 
 ---

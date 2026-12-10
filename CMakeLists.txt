@@ -1,211 +1,264 @@
-cmake_minimum_required(VERSION 3.20)
-project(MOM CXX)
+cmake_minimum_required(VERSION 3.21...4.3)
 
-# C++ standard --------------------------------------------------------------
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+project(MOM
+    VERSION 0.1.0
+    DESCRIPTION "Method of moments for particle populations in reacting flows"
+    LANGUAGES CXX)
 
-# Build options --------------------------------------------------------------
-option(MOM_BUILD_SHARED "Build libMOM as a shared library (.so/.dylib)" OFF)
-option(MOM_BUILD_TESTS "Build the standalone test executables" ON)
-option(MOM_INSTALL "Generate install rules" ON)
-option(MOM_USE_DICTIONARY "Enable dictionary support" OFF)
+if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
+    message(FATAL_ERROR
+        "In-source builds are not allowed. Use a separate build directory:\n"
+        "  cmake -S . -B build")
+endif()
+
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+include(GNUInstallDirs)
+
+# Default build type (single-configuration generators, top-level build only)
+get_property(_MOM_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(PROJECT_IS_TOP_LEVEL AND NOT _MOM_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+        Debug Release RelWithDebInfo MinSizeRel)
+endif()
+
+if(PROJECT_IS_TOP_LEVEL)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
+
+# ============================================================================
+# Options
+# ============================================================================
+option(MOM_BUILD_SHARED        "Build libMOM as a shared library"               OFF)
+option(MOM_USE_DICTIONARY      "Enable dictionary setup (needs dictionary-parser, C++23)" OFF)
+option(MOM_BUILD_TESTS         "Build the tests"                       ${PROJECT_IS_TOP_LEVEL})
+option(MOM_INSTALL             "Generate install rules"                ${PROJECT_IS_TOP_LEVEL})
+option(MOM_WARNINGS_AS_ERRORS  "Treat compiler warnings as errors"              OFF)
+option(MOM_FETCH_EIGEN         "Download Eigen 3.4.0 when it is not found"      OFF)
+
+set(EIGEN3_INCLUDE_DIR "" CACHE PATH
+    "Eigen include directory (the one containing Eigen/Core); empty: find_package(Eigen3)")
 set(DICTIONARY_DIR "" CACHE PATH
-    "Root of the dictionary-parser tree (headers in include/, library in build/); required when MOM_USE_DICTIONARY=ON")
+    "Root of the dictionary-parser tree (include/ and build/); used when MOM_USE_DICTIONARY=ON")
 
-# Eigen ----------------------------------------------------------------------
+# Backward compatibility: EIGEN3_DIR was the include directory of Eigen, a
+# name easily confused with Eigen3_DIR, the directory of Eigen3Config.cmake.
 if(DEFINED EIGEN3_DIR)
-    message(STATUS "Using Eigen3 from: ${EIGEN3_DIR}")
-    add_library(Eigen3::Eigen INTERFACE IMPORTED)
-    target_include_directories(Eigen3::Eigen INTERFACE ${EIGEN3_DIR})
+    if(NOT EIGEN3_INCLUDE_DIR)
+        set_property(CACHE EIGEN3_INCLUDE_DIR PROPERTY VALUE "${EIGEN3_DIR}")
+    endif()
+    message(DEPRECATION "EIGEN3_DIR is deprecated, use EIGEN3_INCLUDE_DIR "
+        "(now ${EIGEN3_INCLUDE_DIR})")
+    unset(EIGEN3_DIR CACHE)
+    unset(EIGEN3_DIR)
+endif()
+
+# ============================================================================
+# Dependencies
+# ============================================================================
+
+# Eigen (header-only, public). Precedence: a target already defined by a
+# parent project, then EIGEN3_INCLUDE_DIR, then find_package, then download.
+set(_MOM_EIGEN_ORIGIN "")
+if(TARGET Eigen3::Eigen)
+    set(_MOM_EIGEN_ORIGIN "parent project target")
+elseif(EIGEN3_INCLUDE_DIR)
+    if(NOT EXISTS "${EIGEN3_INCLUDE_DIR}/Eigen/Core")
+        message(FATAL_ERROR
+            "EIGEN3_INCLUDE_DIR=${EIGEN3_INCLUDE_DIR} does not contain Eigen/Core.")
+    endif()
+    set(_MOM_EIGEN_ORIGIN "${EIGEN3_INCLUDE_DIR}")
 else()
-    find_package(Eigen3 3.4 QUIET NO_MODULE)
-    if(NOT Eigen3_FOUND)
-        message(STATUS "Eigen3 not found via find_package, fetching from gitlab")
+    find_package(Eigen3 3.4...<6 CONFIG QUIET)
+    if(Eigen3_FOUND)
+        set(_MOM_EIGEN_ORIGIN "find_package (${Eigen3_VERSION}, ${Eigen3_DIR})")
+    elseif(MOM_FETCH_EIGEN)
         include(FetchContent)
-        FetchContent_Declare(
-            Eigen3
+        # Download only: Eigen's own CMake project (tests, install rules) is
+        # not configured, MOM needs its headers alone.
+        FetchContent_Declare(mom_eigen
             GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
-            GIT_TAG 3.4.0
-            GIT_SHALLOW TRUE
-        )
-        FetchContent_MakeAvailable(Eigen3)
+            GIT_TAG        3.4.0
+            GIT_SHALLOW    TRUE
+            SOURCE_SUBDIR  do-not-configure)
+        FetchContent_MakeAvailable(mom_eigen)
+        set_property(CACHE EIGEN3_INCLUDE_DIR PROPERTY VALUE "${mom_eigen_SOURCE_DIR}")
+        set(_MOM_EIGEN_ORIGIN "downloaded 3.4.0 (${EIGEN3_INCLUDE_DIR})")
+    else()
+        message(FATAL_ERROR
+            "Eigen (>= 3.4) not found. Either:\n"
+            "  -DEIGEN3_INCLUDE_DIR=/path/to/eigen3    (directory containing Eigen/Core)\n"
+            "  -DEigen3_DIR=/path/to/share/eigen3/cmake  or CMAKE_PREFIX_PATH\n"
+            "  -DMOM_FETCH_EIGEN=ON                    (download Eigen 3.4.0)")
     endif()
 endif()
 
-# std::expected (C++23) is used only in ParseConfig<> template bodies, which
-# live at the bottom of each variant's .tpp and are compiled only when
-# MOM_USE_DICTIONARY=ON.  The core library targets C++20; the dictionary
-# build upgrades to C++23 below.
+if(NOT TARGET Eigen3::Eigen)
+    add_library(Eigen3::Eigen INTERFACE IMPORTED)
+    set_target_properties(Eigen3::Eigen PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES "${EIGEN3_INCLUDE_DIR}")
+endif()
 
-# Helper: apply common settings to a MOM target ------------------------------
-function(mom_configure_target tgt access)
-    target_include_directories(${tgt} ${access}
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<INSTALL_INTERFACE:include>)
-    target_link_libraries(${tgt} ${access} Eigen3::Eigen)
-    target_compile_features(${tgt} ${access} cxx_std_20)
+# dictionary-parser (optional, public)
+if(MOM_USE_DICTIONARY)
+    find_package(DictionaryParser MODULE)
+    if(NOT DictionaryParser_FOUND)
+        message(FATAL_ERROR
+            "MOM_USE_DICTIONARY=ON but dictionary-parser was not found.\n"
+            "Set DICTIONARY_DIR to its tree, e.g. -DDICTIONARY_DIR=/path/to/dictionary-parser\n"
+            "(headers in include/, library built in build/).")
+    endif()
+endif()
+
+# ============================================================================
+# Targets
+# ============================================================================
+
+# Warnings, for the sources of this project only (never exported).
+add_library(mom_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(mom_warnings INTERFACE /W4 /permissive-
+        $<$<BOOL:${MOM_WARNINGS_AS_ERRORS}>:/WX>)
+else()
+    target_compile_options(mom_warnings INTERFACE -Wall -Wextra -Wpedantic
+        $<$<BOOL:${MOM_WARNINGS_AS_ERRORS}>:-Werror>)
+endif()
+
+# Usage requirements shared by MOM and MOM_headers: the two targets must be
+# interchangeable, apart from the precompiled instantiations of MOM.
+function(mom_add_usage_requirements target scope)
+    target_include_directories(${target} ${scope}
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_link_libraries(${target} ${scope} Eigen3::Eigen)
+    if(MOM_USE_DICTIONARY)
+        # ParseConfig<> returns std::expected: dictionary builds need C++23.
+        target_link_libraries(${target} ${scope} DictionaryParser::dictionary_parser)
+        target_compile_definitions(${target} ${scope} MOM_USE_DICTIONARY)
+        target_compile_features(${target} ${scope} cxx_std_23)
+    else()
+        target_compile_features(${target} ${scope} cxx_std_20)
+    endif()
 endfunction()
 
-# MOM_headers: header-only INTERFACE target ---------------------------------
-# Use this when you need to instantiate MOM templates with custom Thermo types.
+# MOM_headers: header-only target, for instantiating the variants with a
+# custom thermodynamics backend.
 add_library(MOM_headers INTERFACE)
-mom_configure_target(MOM_headers INTERFACE)
+add_library(MOM::MOM_headers ALIAS MOM_headers)
+mom_add_usage_requirements(MOM_headers INTERFACE)
 
-# MOM: compiled library (static or shared) ----------------------------------
-#
-# Core sources — compiled unconditionally; no dependency on OpenSMOKE++.
-set(_MOM_SOURCES
-    src/ThreeEquations/ThreeEquations_BasicThermoData.cpp
+# MOM: the variants explicitly instantiated with BasicThermoData. Consumers
+# see MOM_COMPILED_LIBRARY, which turns on the extern template declarations
+# of the headers so that those instantiations are not compiled again.
+if(MOM_BUILD_SHARED)
+    add_library(MOM SHARED)
+else()
+    add_library(MOM STATIC)
+endif()
+add_library(MOM::MOM ALIAS MOM)
+
+target_sources(MOM PRIVATE
+    src/BrookesMoss/BrookesMoss_BasicThermoData.cpp
     src/HMOM/HMOM_BasicThermoData.cpp
     src/HMOM6/HMOM6_BasicThermoData.cpp
-    src/BrookesMoss/BrookesMoss_BasicThermoData.cpp
     src/MetalOxide/MetalOxide_BasicThermoData.cpp
-    src/Utilities/OutputFileColumns.cpp
-)
+    src/ThreeEquations/ThreeEquations_BasicThermoData.cpp
+    src/Utilities/OutputFileColumns.cpp)
 
-# Dictionary support ---------------------------------------------------------
-#
-# The grammars of the variants are typed grammars of the dictionary-parser
-# library (header-only, see <Variant>_Grammar.h): they need its headers and
-# library, available only when MOM_USE_DICTIONARY=ON and DICTIONARY_DIR is set.
-if(MOM_USE_DICTIONARY)
-    if(NOT DICTIONARY_DIR)
-        message(FATAL_ERROR
-            "MOM_USE_DICTIONARY=ON requires DICTIONARY_DIR to be set.\n"
-            "Example: -DDICTIONARY_DIR=/path/to/dictionary-parser")
-    endif()
-
-    set(_MOM_DICTIONARY_INCLUDE_DIR "${DICTIONARY_DIR}/include")
-    set(_MOM_DICTIONARY_LIBRARY     "${DICTIONARY_DIR}/build/libdictionary_parser.a")
-    if(NOT IS_DIRECTORY "${_MOM_DICTIONARY_INCLUDE_DIR}")
-        message(FATAL_ERROR
-            "DICTIONARY_DIR=${DICTIONARY_DIR} has no include/ directory.")
-    endif()
-    if(NOT EXISTS "${_MOM_DICTIONARY_LIBRARY}")
-        message(FATAL_ERROR
-            "Dictionary library not found: ${_MOM_DICTIONARY_LIBRARY}\n"
-            "Build dictionary-parser in ${DICTIONARY_DIR}/build first.")
-    endif()
-
-    message(STATUS "MOM: Dictionary support enabled")
-    message(STATUS "     Dictionary path : ${DICTIONARY_DIR}")
-endif()
-
-# Choose library type
-set(_MOM_LIB_TYPE STATIC)
-if(MOM_BUILD_SHARED)
-    set(_MOM_LIB_TYPE SHARED)
-endif()
-
-add_library(MOM ${_MOM_LIB_TYPE} ${_MOM_SOURCES})
-mom_configure_target(MOM PUBLIC)
-
-# This definition tells the headers that a pre-compiled version exists
+mom_add_usage_requirements(MOM PUBLIC)
 target_compile_definitions(MOM INTERFACE MOM_COMPILED_LIBRARY)
+target_link_libraries(MOM PRIVATE $<BUILD_INTERFACE:mom_warnings>)
 
-# Dictionary linking and compile definition
-if(MOM_USE_DICTIONARY)
-    target_include_directories(MOM PUBLIC "${_MOM_DICTIONARY_INCLUDE_DIR}")
-    target_link_libraries(MOM PUBLIC "${_MOM_DICTIONARY_LIBRARY}")
+# PIC also for the static library, so that it can be linked into shared
+# solver libraries (OpenFOAM, Cantera, ...).
+set_target_properties(MOM PROPERTIES
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 
-    # Expose MOM_USE_DICTIONARY so variant headers activate ParseConfig<> and Grammar includes.
-    target_compile_definitions(MOM PUBLIC MOM_USE_DICTIONARY)
-
-    # ParseConfig<> uses std::expected — upgrade to C++23 for dictionary builds.
-    target_compile_features(MOM PUBLIC cxx_std_23)
-endif()
-
-# Compiler warnings (only for our own sources)
-target_compile_options(MOM PRIVATE
-    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
-
-# Tests ----------------------------------------------------------------------
+# ============================================================================
+# Tests
+# ============================================================================
 if(MOM_BUILD_TESTS)
     enable_testing()
-
-    add_executable(test_loop_benchmark tests/test_loop_benchmark.cpp)
-    target_link_libraries(test_loop_benchmark PRIVATE MOM)
-    target_compile_options(test_loop_benchmark PRIVATE
-        $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
-    add_test(NAME LoopBenchmark COMMAND test_loop_benchmark)
-
-    add_executable(test_verify_all_variants tests/test_verify_all_variants.cpp)
-    target_link_libraries(test_verify_all_variants PRIVATE MOM)
-    target_compile_options(test_verify_all_variants PRIVATE
-        $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
-    add_test(NAME VerifyAllVariants COMMAND test_verify_all_variants)
-
-    add_executable(reporter_usage_example tests/reporter_usage_example.cpp)
-    target_link_libraries(reporter_usage_example PRIVATE MOM)
-    target_compile_options(reporter_usage_example PRIVATE
-        $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
-    add_test(NAME ReporterUsageExample COMMAND reporter_usage_example)
-
-    if(MOM_USE_DICTIONARY)
-        add_executable(test_dictionary_setup tests/test_dictionary_setup.cpp)
-        target_link_libraries(test_dictionary_setup PRIVATE MOM)
-        target_compile_options(test_dictionary_setup PRIVATE
-            $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
-        add_test(NAME DictionarySetup COMMAND test_dictionary_setup)
-    endif()
-
+    add_subdirectory(tests)
 endif()
 
-# Install rules --------------------------------------------------------------
+# ============================================================================
+# Installation and CMake package
+# ============================================================================
 if(MOM_INSTALL)
-    include(GNUInstallDirs)
+    include(CMakePackageConfigHelpers)
+    set(_MOM_CMAKE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/MOM")
+
     install(TARGETS MOM MOM_headers
         EXPORT MOMTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    )
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
     install(DIRECTORY include/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
         FILES_MATCHING
             PATTERN "*.hpp"
             PATTERN "*.tpp"
-            PATTERN "*.h"
-    )
+            PATTERN "*.h")
 
     install(EXPORT MOMTargets
         FILE MOMTargets.cmake
         NAMESPACE MOM::
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/MOM
-    )
+        DESTINATION ${_MOM_CMAKE_DIR})
 
-    include(CMakePackageConfigHelpers)
-    write_basic_package_version_file(
-        "${CMAKE_CURRENT_BINARY_DIR}/MOMConfigVersion.cmake"
-        VERSION 0.1.0
-        COMPATIBILITY AnyNewerVersion
-    )
+    # Recorded in MOMConfig.cmake as fallbacks to find the dependencies.
+    set(MOM_CONFIG_EIGEN3_INCLUDE_DIR "${EIGEN3_INCLUDE_DIR}")
+    set(MOM_CONFIG_DICTIONARY_DIR "${DICTIONARY_DIR}")
 
     configure_package_config_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/MOMConfig.cmake.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/MOMConfig.cmake"
-        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/MOM
-    )
+        "${PROJECT_SOURCE_DIR}/cmake/MOMConfig.cmake.in"
+        "${PROJECT_BINARY_DIR}/MOMConfig.cmake"
+        INSTALL_DESTINATION ${_MOM_CMAKE_DIR})
+
+    # 0.x: minor versions may break compatibility.
+    write_basic_package_version_file(
+        "${PROJECT_BINARY_DIR}/MOMConfigVersion.cmake"
+        COMPATIBILITY SameMinorVersion)
 
     install(FILES
-        "${CMAKE_CURRENT_BINARY_DIR}/MOMConfig.cmake"
-        "${CMAKE_CURRENT_BINARY_DIR}/MOMConfigVersion.cmake"
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/MOM
-    )
+        "${PROJECT_BINARY_DIR}/MOMConfig.cmake"
+        "${PROJECT_BINARY_DIR}/MOMConfigVersion.cmake"
+        DESTINATION ${_MOM_CMAKE_DIR})
+
+    if(MOM_USE_DICTIONARY)
+        install(FILES "${PROJECT_SOURCE_DIR}/cmake/FindDictionaryParser.cmake"
+            DESTINATION ${_MOM_CMAKE_DIR})
+    endif()
 endif()
 
-# Configuration summary ------------------------------------------------------
-message(STATUS "")
-message(STATUS "MOM library configuration:")
-message(STATUS "  Library type     : ${_MOM_LIB_TYPE}")
-message(STATUS "  C++ standard     : C++20 (C++23 when MOM_USE_DICTIONARY=ON)")
-message(STATUS "  Dictionary       : ${MOM_USE_DICTIONARY}")
-if(MOM_USE_DICTIONARY)
-    message(STATUS "    Dictionary dir : ${DICTIONARY_DIR}")
+# ============================================================================
+# Summary
+# ============================================================================
+if(MOM_BUILD_SHARED)
+    set(_MOM_LIB_TYPE "shared")
+else()
+    set(_MOM_LIB_TYPE "static")
 endif()
-message(STATUS "  Build tests      : ${MOM_BUILD_TESTS}")
-message(STATUS "  Install rules    : ${MOM_INSTALL}")
+if(MOM_USE_DICTIONARY)
+    set(_MOM_CXX_STD "C++23")
+else()
+    set(_MOM_CXX_STD "C++20")
+endif()
+
+message(STATUS "")
+message(STATUS "MOM ${PROJECT_VERSION} configuration")
+message(STATUS "  Build type        : ${CMAKE_BUILD_TYPE}")
+message(STATUS "  Library           : ${_MOM_LIB_TYPE}")
+message(STATUS "  C++ standard      : ${_MOM_CXX_STD}")
+message(STATUS "  Eigen             : ${_MOM_EIGEN_ORIGIN}")
+message(STATUS "  Dictionary        : ${MOM_USE_DICTIONARY}")
+if(MOM_USE_DICTIONARY AND DictionaryParser_LIBRARY)
+    message(STATUS "    dictionary-parser ${DictionaryParser_VERSION}: ${DictionaryParser_LIBRARY}")
+endif()
+message(STATUS "  Tests             : ${MOM_BUILD_TESTS}")
+message(STATUS "  Install rules     : ${MOM_INSTALL} (prefix ${CMAKE_INSTALL_PREFIX})")
 message(STATUS "")
