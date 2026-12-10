@@ -521,6 +521,7 @@ private:
     // Positivity-preserving oxidation limiters: phi(y) = y / (y + eps), with
     // eps = oxidation_limiter_factor_ * (numerical floor of y).  phi -> 0
     // smoothly as y -> 0+ and phi -> 1 for physically relevant amounts of soot.
+    // The Ys limiter is extended to negative values as Ys / (|Ys| + eps) (fix 2).
     [[nodiscard]] double OxidationEpsilonYs() const noexcept;
     [[nodiscard]] double OxidationEpsilonNs() const noexcept;
     [[nodiscard]] double OxidationLimiterYs() const noexcept;
@@ -642,6 +643,11 @@ private:
     //! floors (pyrene) this gives eps_Ys ~ 1e-15 and eps_Ns = 1e9 #/m3, both
     //! physically negligible amounts of soot.
     static constexpr double oxidation_limiter_factor_ = 1.e3;
+
+    // -- Smooth geometry (fix 2) ----------------------------------------------
+    //! Relative width of the smooth bound ss >= s_sphere in Properties():
+    //! spherical particles get ss = (1 + w/2) s_sphere, i.e. +0.5% surface.
+    static constexpr double geometry_smoothing_ = 1.e-2;
 
     // -- Per-process source storage -------------------------------------------
 

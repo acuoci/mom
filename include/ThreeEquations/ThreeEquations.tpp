@@ -66,6 +66,34 @@ inline double SmoothHeaviside(double x, double eps) noexcept
     return 0.5 * (1.0 + std::tanh(x / epsSafe));
 }
 
+/**
+ * @brief Smooth maximum (fix 2): 0.5 (a + b + sqrt((a-b)^2 + delta^2)).
+ *
+ * C-infinity replacement of std::max(a, b) with transition width delta > 0.
+ * It exceeds max(a, b) by delta/2 at a = b and by about delta^2/(4|a-b|) away
+ * from it, so it is exact for practical purposes far from the switch.
+ */
+inline double SmoothMax(double a, double b, double delta) noexcept
+{
+    const double d = a - b;
+    return 0.5 * (a + b + std::sqrt(d * d + delta * delta));
+}
+
+/**
+ * @brief C1 ramp (fix 2): 0 for x <= 0, 1 for x >= 1, 3x^2 - 2x^3 in between.
+ *
+ * Unlike a tanh ramp it is exactly 0 and 1 outside [0, 1], so it reproduces a
+ * hard switch outside the transition band.
+ */
+inline double SmoothStep(double x) noexcept
+{
+    if (x <= 0.)
+        return 0.;
+    if (x >= 1.)
+        return 1.;
+    return x * x * (3. - 2. * x);
+}
+
 // Gas constant used by the non-member Arrhenius helper [J/mol/K].
 static constexpr double kRgas_mol = 8.3144621; // [J/mol/K] (CODATA 2010, as OpenSMOKE++)
 
@@ -290,25 +318,51 @@ void ThreeEquations<Thermo>::SetMoments(std::span<const double> m) noexcept
 template <ThermoMap Thermo>
 void ThreeEquations<Thermo>::SetMoments(double Ys, double NsNorm, double Ss) noexcept
 {
-    Ys_     = std::max(Ys, 0.);
-    NsNorm_ = std::max(NsNorm, 0.);
-    Ss_     = std::max(Ss, 0.);
+    // ORIGINAL (kept for reference): clipping on input.  For a negative
+    // iterate the sources were frozen at their value at zero (zero Jacobian),
+    // so nothing pushed the value back.
+    // Ys_     = std::max(Ys, 0.);
+    // NsNorm_ = std::max(NsNorm, 0.);
+    // Ss_     = std::max(Ss, 0.);
+
+    // Fix 2: the raw values are stored.  Every reader clips them (getters,
+    // source terms) or floors them (Properties), except OxidationLimiterYs,
+    // which is extended to negative Ys to give a restoring force.
+    Ys_     = Ys;
+    NsNorm_ = NsNorm;
+    Ss_     = Ss;
 }
 
 template <ThermoMap Thermo>
 void ThreeEquations<Thermo>::Properties(
     double& fv, double& dp, double& dc, double& np, double& ss, double& vs) const noexcept
 {
-    // Regularize to floor values for property calculation.
-    const double YsStar = std::max(Ys_, Ys_min_);
-    const double NsStar = std::max(NsNorm_ * N0_scaling_, Ns_min_);
-    const double SsStar = std::max(Ss_, Ss_min_);
+    // ORIGINAL (kept for reference): hard floors.  Each std::max is a kink
+    // (jump in the Jacobian); ss = max(Ss/Ns, s_sphere) sits exactly where
+    // freshly nucleated (spherical) particles are.
+    //
+    // const double YsStar = std::max(Ys_, Ys_min_);
+    // const double NsStar = std::max(NsNorm_ * N0_scaling_, Ns_min_);
+    // const double SsStar = std::max(Ss_, Ss_min_);
+    //
+    // fv = this->rho_ / this->rho_particle_ * YsStar; // [-]
+    // vs = std::max(fv / NsStar, vs_min_);            // [m3]
+    //
+    // const double s_sphere = this->SphereSurfaceFromVolume(vs); // [m2]
+    // ss                    = std::max(SsStar / NsStar, s_sphere); // [m2]
 
-    fv = this->rho_ / this->rho_particle_ * YsStar; // [-]
-    vs = std::max(fv / NsStar, vs_min_);            // [m3]
+    // Fix 2: smooth floors.  The numerical floors use their own value as
+    // transition width; the sphere bound uses a relative width
+    // geometry_smoothing_, so spherical particles get ss = (1 + w/2) s_sphere.
+    const double YsStar = SmoothMax(Ys_, Ys_min_, Ys_min_);
+    const double NsStar = SmoothMax(NsNorm_ * N0_scaling_, Ns_min_, Ns_min_);
+    const double SsStar = SmoothMax(Ss_, Ss_min_, Ss_min_);
 
-    const double s_sphere = this->SphereSurfaceFromVolume(vs);                              // [m2]
-    ss                    = std::max(SsStar / NsStar, s_sphere);                             // [m2]
+    fv = this->rho_ / this->rho_particle_ * YsStar;    // [-]
+    vs = SmoothMax(fv / NsStar, vs_min_, vs_min_);     // [m3]
+
+    const double s_sphere = this->SphereSurfaceFromVolume(vs);                                // [m2]
+    ss = SmoothMax(SsStar / NsStar, s_sphere, geometry_smoothing_ * s_sphere);               // [m2]
     dp                    = 6. * vs / ss;                                                    // [m]
     np                    = this->NumberPrimaryParticles(ss, vs);                            // [-]
     dc = dp * std::pow(np, 1. / Df_);                                                        // [m]
@@ -557,8 +611,25 @@ typename ThreeEquations<Thermo>::SurfaceKineticsRates ThreeEquations<Thermo>::Ki
         if (numerator > 0. && std::isfinite(numerator))
             sootStar = numerator / denominator;
     }
-    if (mass_fraction_H_ < 2.e-9 && mass_fraction_OH_ < 2.e-8)
-        sootStar = 0.;
+    // ORIGINAL (kept for reference): hard low-radical cut-off.  It makes the
+    // O2 oxidation rate (k5 cO2 sootStar) and the growth rate jump to zero
+    // where H and OH are scarce but O2 is abundant (oxidizer-side preheat
+    // zone): a discontinuity in the gas-phase unknowns.
+    // if (mass_fraction_H_ < 2.e-9 && mass_fraction_OH_ < 2.e-8)
+    //     sootStar = 0.;
+
+    // Smooth low-radical cut-off (fix 2).  Each ramp is 0 below 0.5*threshold,
+    // 1 above 1.5*threshold, and C1 in between.  The combination
+    // 1 - (1 - rampH)(1 - rampOH) keeps the original meaning (rates are cut
+    // only when BOTH radicals are below their thresholds) and is identical to
+    // the original switch outside the transition bands.
+    {
+        constexpr double YH_threshold  = 2.e-9;
+        constexpr double YOH_threshold = 2.e-8;
+        const double rampH  = SmoothStep((mass_fraction_H_ - 0.5 * YH_threshold) / YH_threshold);
+        const double rampOH = SmoothStep((mass_fraction_OH_ - 0.5 * YOH_threshold) / YOH_threshold);
+        sootStar *= 1. - (1. - rampH) * (1. - rampOH);
+    }
     if (!std::isfinite(sootStar) || sootStar < 0.)
         sootStar = 0.;
     sootStar = sootStar / (1. + sootStar);
@@ -792,8 +863,15 @@ template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationEpsilonNs() 
 
 template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationLimiterYs() const noexcept
 {
-    const double Ys = std::max(Ys_, 0.);
-    return Ys / (Ys + OxidationEpsilonYs());
+    // ORIGINAL (fix 1, kept for reference): zero for Ys <= 0.
+    // const double Ys = std::max(Ys_, 0.);
+    // return Ys / (Ys + OxidationEpsilonYs());
+
+    // Fix 2: odd extension Ys/(|Ys| + eps), C1 at Ys = 0 (slope 1/eps on both
+    // sides).  For a negative Ys the oxidation "sink" becomes a bounded source
+    // that pushes Ys back to zero.  Only the soot equation sees it: the gas
+    // coupling uses positive rates only.
+    return Ys_ / (std::abs(Ys_) + OxidationEpsilonYs());
 }
 
 template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationLimiterNs() const noexcept
@@ -879,6 +957,11 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::OxidationSourceTerms()
     // - The particle-destruction switch is unchanged (including the hard switch
     //   on ss_oxid <= deltas_sph); it is evaluated only for Ns > 0, where it is
     //   well defined, and phi_Ns -> 0 makes the Ns sink continuous at Ns = 0.
+    //
+    // FIX 2 (smooth kernel): the hard switch on ss_oxid <= deltas_sph is removed
+    // from the smooth destruction branch (see below), phi_Ys is extended to
+    // negative Ys (see OxidationLimiterYs), and the low-radical cut-off of
+    // Kinetics_HMOM and the floors of Properties are smooth.
     // ===========================================================================
 
     const double Ys = std::max(Ys_, 0.);
@@ -915,21 +998,46 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::OxidationSourceTerms()
         const double vs_oxid = fv_oxid / Ns;
         const double ss_oxid = Ss / Ns;
 
-        double fv, dp, dc, np, ss, vs;
-        Properties(fv, dp, dc, np, ss, vs);
-        const double deltas_sph = DeltaSurfaceSpherical(vc2_, vs, ss);
+        // ORIGINAL (fix 1, kept for reference).  The smooth branch was
+        // overridden by the hard switch ss_oxid <= deltas_sph, evaluated with the
+        // floored geometry of Properties() while vs_oxid is unfloored.  With a
+        // consistent geometry, ss <= (2/3)(vc2/vs) ss is just vs <= (2/3) vc2,
+        // already covered by the Heaviside; the override only added a jump
+        // (from ~0.79 to 1) and could chatter, since destroying particles
+        // raises Ss/Ns and turns it off again.
+        //
+        // double fv, dp, dc, np, ss, vs;
+        // Properties(fv, dp, dc, np, ss, vs);
+        // const double deltas_sph = DeltaSurfaceSpherical(vc2_, vs, ss);
+        //
+        // // Destroy particle if vs < vc2_ or ss < deltas_sph (original switch).
+        // double destroy_sw = ((vs_oxid <= vc2_) || (ss_oxid <= deltas_sph)) ? 1. : 0.;
+        //
+        // if (smooth_heaviside_oxidation_)
+        // {
+        //     // Smooth particle-destruction transition around the C2-pair volume.
+        //     const double eps_v = 0.5 * vc2_;
+        //     const double H     = SmoothHeaviside(vs_oxid - vc2_, eps_v);
+        //     destroy_sw         = 1. - H;
+        //     if (ss_oxid <= deltas_sph)
+        //         destroy_sw = 1.;
+        // }
 
-        // Destroy particle if vs < vc2_ or ss < deltas_sph (original switch).
-        double destroy_sw = ((vs_oxid <= vc2_) || (ss_oxid <= deltas_sph)) ? 1. : 0.;
-
+        // Fix 2: the smooth branch is a function of the unfloored volume alone;
+        // the hard switch is kept, unchanged, only when explicitly requested.
+        double destroy_sw = 0.;
         if (smooth_heaviside_oxidation_)
         {
             // Smooth particle-destruction transition around the C2-pair volume.
             const double eps_v = 0.5 * vc2_;
-            const double H     = SmoothHeaviside(vs_oxid - vc2_, eps_v);
-            destroy_sw         = 1. - H;
-            if (ss_oxid <= deltas_sph)
-                destroy_sw = 1.;
+            destroy_sw         = 1. - SmoothHeaviside(vs_oxid - vc2_, eps_v);
+        }
+        else
+        {
+            double fv, dp, dc, np, ss, vs;
+            Properties(fv, dp, dc, np, ss, vs);
+            const double deltas_sph = DeltaSurfaceSpherical(vc2_, vs, ss);
+            destroy_sw = ((vs_oxid <= vc2_) || (ss_oxid <= deltas_sph)) ? 1. : 0.;
         }
 
         OmegaNs = -destroy_sw * coeff * phi_Ns;
@@ -1012,7 +1120,16 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::CalculateOmegaGas() noe
     // Surface-related gas coupling.
     const double Ns = std::max(NsNorm_ * N0_scaling_, 0.);
     const double Ss = std::max(Ss_, 0.);
-    if (Ns > 0. && Ss > 0.)
+    // ORIGINAL (kept for reference): one gate for growth and oxidation.  The
+    // soot oxidation sinks (fix 1) need only Ss > 0, so with Ns = 0 the soot
+    // was oxidized while the gas consumed no oxidizer.
+    // if (Ns > 0. && Ss > 0.)
+    //     ...
+    //         if (surface_growth_model_ > 0)
+
+    // Fix 2: each process has the same gate as its soot source term
+    // (SurfaceGrowthSourceTerms: Ns > 0 and Ss > 0; OxidationSourceTerms: Ss > 0).
+    if (Ss > 0.)
     {
         const double lambda = SurfaceSiteDensity();
         if (std::isfinite(lambda) && lambda > 0.)
@@ -1020,7 +1137,7 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::CalculateOmegaGas() noe
             const SurfaceKineticsRates r = SurfaceKinetics();
 
             // C2H2 consumption by surface growth.
-            if (surface_growth_model_ > 0)
+            if (surface_growth_model_ > 0 && Ns > 0.)
             {
                 const double rate_c2h2 = lambda * r.ksg * Ss; // [#/m3/s]
                 if (std::isfinite(rate_c2h2) && !(rate_c2h2 > 0. && conc_C2H2_ <= 0.))
