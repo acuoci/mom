@@ -11,6 +11,8 @@ option(MOM_BUILD_SHARED "Build libMOM as a shared library (.so/.dylib)" OFF)
 option(MOM_BUILD_TESTS "Build the standalone test executables" ON)
 option(MOM_INSTALL "Generate install rules" ON)
 option(MOM_USE_DICTIONARY "Enable dictionary support" OFF)
+set(DICTIONARY_DIR "" CACHE PATH
+    "Root of the dictionary-parser tree (headers in include/, library in build/); required when MOM_USE_DICTIONARY=ON")
 
 # Eigen ----------------------------------------------------------------------
 if(DEFINED EIGEN3_DIR)
@@ -69,10 +71,22 @@ set(_MOM_SOURCES
 # library (header-only, see <Variant>_Grammar.h): they need its headers and
 # library, available only when MOM_USE_DICTIONARY=ON and DICTIONARY_DIR is set.
 if(MOM_USE_DICTIONARY)
-    if(NOT DEFINED DICTIONARY_DIR)
+    if(NOT DICTIONARY_DIR)
         message(FATAL_ERROR
             "MOM_USE_DICTIONARY=ON requires DICTIONARY_DIR to be set.\n"
-            "Example: -DDICTIONARY_DIR=/path/to/dictionary")
+            "Example: -DDICTIONARY_DIR=/path/to/dictionary-parser")
+    endif()
+
+    set(_MOM_DICTIONARY_INCLUDE_DIR "${DICTIONARY_DIR}/include")
+    set(_MOM_DICTIONARY_LIBRARY     "${DICTIONARY_DIR}/build/libdictionary_parser.a")
+    if(NOT IS_DIRECTORY "${_MOM_DICTIONARY_INCLUDE_DIR}")
+        message(FATAL_ERROR
+            "DICTIONARY_DIR=${DICTIONARY_DIR} has no include/ directory.")
+    endif()
+    if(NOT EXISTS "${_MOM_DICTIONARY_LIBRARY}")
+        message(FATAL_ERROR
+            "Dictionary library not found: ${_MOM_DICTIONARY_LIBRARY}\n"
+            "Build dictionary-parser in ${DICTIONARY_DIR}/build first.")
     endif()
 
     message(STATUS "MOM: Dictionary support enabled")
@@ -93,8 +107,8 @@ target_compile_definitions(MOM INTERFACE MOM_COMPILED_LIBRARY)
 
 # Dictionary linking and compile definition
 if(MOM_USE_DICTIONARY)
-    target_include_directories(MOM PUBLIC ${DICTIONARY_DIR}/include)
-    target_link_libraries(MOM PUBLIC "${DICTIONARY_DIR}/build/libdictionary_parser.a")
+    target_include_directories(MOM PUBLIC "${_MOM_DICTIONARY_INCLUDE_DIR}")
+    target_link_libraries(MOM PUBLIC "${_MOM_DICTIONARY_LIBRARY}")
 
     # Expose MOM_USE_DICTIONARY so variant headers activate ParseConfig<> and Grammar includes.
     target_compile_definitions(MOM PUBLIC MOM_USE_DICTIONARY)
