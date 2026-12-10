@@ -780,47 +780,159 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::SurfaceGrowthSourceTerm
     this->source_growth_(2) = deltas_fra * coeff_surface;
 }
 
+template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationEpsilonYs() const noexcept
+{
+    return oxidation_limiter_factor_ * Ys_min_;
+}
+
+template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationEpsilonNs() const noexcept
+{
+    return oxidation_limiter_factor_ * Ns_min_;
+}
+
+template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationLimiterYs() const noexcept
+{
+    const double Ys = std::max(Ys_, 0.);
+    return Ys / (Ys + OxidationEpsilonYs());
+}
+
+template <ThermoMap Thermo> double ThreeEquations<Thermo>::OxidationLimiterNs() const noexcept
+{
+    const double Ns = std::max(NsNorm_ * N0_scaling_, 0.);
+    return Ns / (Ns + OxidationEpsilonNs());
+}
+
 template <ThermoMap Thermo> void ThreeEquations<Thermo>::OxidationSourceTerms()
 {
+    // ===========================================================================
+    // ORIGINAL IMPLEMENTATION (kept for reference, replaced below).
+    //
+    // Problems: the Ys and Ns sinks are proportional to Ss, not to Ys and Ns, so
+    // they do not vanish as Ys, Ns -> 0+ (finite-time crossing of zero); the
+    // guard below then makes the sources jump to zero exactly at the solver's
+    // lower bound; the Ss sink uses floored geometry (vs >= vnucl), so Ss decays
+    // more slowly than Ys and is left without mass, keeping the Ys/Ns sinks
+    // active at Ys = 0.
+    // ===========================================================================
+    //
+    // const double Ys = std::max(Ys_, 0.);
+    // const double Ns = std::max(NsNorm_ * N0_scaling_, 0.);
+    // const double Ss = std::max(Ss_, 0.);
+    //
+    // if (Ys <= 0. || Ss <= 0. || Ns <= 0.)
+    //     return;
+    //
+    // const double fv_oxid = this->rho_ / this->rho_particle_ * Ys;
+    // const double vs_oxid = fv_oxid / Ns;
+    // const double ss_oxid = Ss / Ns;
+    //
+    // double fv, dp, dc, np, ss, vs;
+    // Properties(fv, dp, dc, np, ss, vs);
+    //
+    // const double lambda          = SurfaceSiteDensity();
+    // const double deltas_sph      = DeltaSurfaceSpherical(vc2_, vs, ss);
+    // const SurfaceKineticsRates r = SurfaceKinetics();
+    // const double kox             = std::max(r.kox, 0.);
+    // const double coeff           = lambda * kox * Ss;
+    //
+    // if (!std::isfinite(coeff) || coeff <= 0.)
+    //     return;
+    //
+    // const double Omegafv = -vc2_ * coeff;
+    // const double OmegaSs = -deltas_sph * coeff;
+    //
+    // // Number-density sink: destroy particle if vs < vc2_ or ss < deltas_sph
+    // const bool destroy = (vs_oxid <= vc2_) || (ss_oxid <= deltas_sph);
+    // double OmegaNs     = destroy ? -coeff : 0.;
+    //
+    // if (smooth_heaviside_oxidation_)
+    // {
+    //     // Smooth particle-destruction transition around the C2-pair volume.
+    //     const double eps_v = 0.5 * vc2_;
+    //     const double H     = SmoothHeaviside(vs_oxid - vc2_, eps_v);
+    //     double destroy_sw  = 1. - H;
+    //     if (ss_oxid <= deltas_sph)
+    //         destroy_sw = 1.;
+    //     OmegaNs = -destroy_sw * coeff;
+    // }
+    //
+    // this->source_oxidation_(0) = this->rho_particle_ / this->rho_ * Omegafv;
+    // this->source_oxidation_(1) = OmegaNs / N0_scaling_;
+    // this->source_oxidation_(2) = OmegaSs;
+    //
+    // ===========================================================================
+    // POSITIVITY-PRESERVING, SMOOTH IMPLEMENTATION (fix 1).
+    //
+    // - Ys sink multiplied by phi_Ys = Ys/(Ys + eps_Ys): vanishes smoothly and
+    //   linearly at Ys = 0 (Lipschitz), so Ys can no longer reach zero in finite
+    //   time, and is unchanged (phi ~ 1) for non-negligible soot.
+    // - Ns sink multiplied by phi_Ns = Ns/(Ns + eps_Ns), same reasoning.
+    // - Ss sink computed from the unfloored, regularized geometry
+    //       dSs/dt = (2/3) (dV/V) Ss = -(2/3) vc2 coeff Ss / (fv + fv_eps),
+    //   with fv_eps = (rho/rho_p) eps_Ys.  Since phi_Ys = fv/(fv + fv_eps), this
+    //   gives exactly d ln Ss = (2/3) d ln fv along oxidation: Ss decays together
+    //   with Ys and cannot be left without mass.  The sink is quadratic in Ss,
+    //   so it vanishes at Ss = 0.
+    // - Every sink is now continuous at Ys = 0, Ns = 0 and Ss = 0, so the former
+    //   guard on Ys and Ns is no longer needed; only Ss > 0 is required (all
+    //   sinks are proportional to Ss).
+    // - The particle-destruction switch is unchanged (including the hard switch
+    //   on ss_oxid <= deltas_sph); it is evaluated only for Ns > 0, where it is
+    //   well defined, and phi_Ns -> 0 makes the Ns sink continuous at Ns = 0.
+    // ===========================================================================
+
     const double Ys = std::max(Ys_, 0.);
     const double Ns = std::max(NsNorm_ * N0_scaling_, 0.);
     const double Ss = std::max(Ss_, 0.);
 
-    if (Ys <= 0. || Ss <= 0. || Ns <= 0.)
+    // All oxidation sinks are proportional to Ss and vanish continuously at Ss = 0.
+    if (Ss <= 0.)
         return;
 
-    const double fv_oxid = this->rho_ / this->rho_particle_ * Ys;
-    const double vs_oxid = fv_oxid / Ns;
-    const double ss_oxid = Ss / Ns;
-
-    double fv, dp, dc, np, ss, vs;
-    Properties(fv, dp, dc, np, ss, vs);
-
     const double lambda          = SurfaceSiteDensity();
-    const double deltas_sph      = DeltaSurfaceSpherical(vc2_, vs, ss);
     const SurfaceKineticsRates r = SurfaceKinetics();
     const double kox             = std::max(r.kox, 0.);
-    const double coeff           = lambda * kox * Ss;
+    const double coeff           = lambda * kox * Ss; // C2 attack rate on the soot surface [#/m3/s]
 
     if (!std::isfinite(coeff) || coeff <= 0.)
         return;
 
-    const double Omegafv = -vc2_ * coeff;
-    const double OmegaSs = -deltas_sph * coeff;
+    const double phi_Ys = OxidationLimiterYs();
+    const double phi_Ns = OxidationLimiterNs();
 
-    // Number-density sink: destroy particle if vs < vc2_ or ss < deltas_sph
-    const bool destroy = (vs_oxid <= vc2_) || (ss_oxid <= deltas_sph);
-    double OmegaNs     = destroy ? -coeff : 0.;
+    // Volume removal [1/s], limited by the available soot mass.
+    const double Omegafv = -vc2_ * coeff * phi_Ys;
 
-    if (smooth_heaviside_oxidation_)
+    // Surface removal [m2/m3/s], consistent with the limited volume removal.
+    const double fv_reg  = this->rho_ / this->rho_particle_ * (Ys + OxidationEpsilonYs());
+    const double OmegaSs = -(2. / 3.) * vc2_ * coeff * Ss / fv_reg;
+
+    // Number-density sink [#/m3/s], limited by the available particles.
+    double OmegaNs = 0.;
+    if (Ns > 0.)
     {
-        // Smooth particle-destruction transition around the C2-pair volume.
-        const double eps_v = 0.5 * vc2_;
-        const double H     = SmoothHeaviside(vs_oxid - vc2_, eps_v);
-        double destroy_sw  = 1. - H;
-        if (ss_oxid <= deltas_sph)
-            destroy_sw = 1.;
-        OmegaNs = -destroy_sw * coeff;
+        const double fv_oxid = this->rho_ / this->rho_particle_ * Ys;
+        const double vs_oxid = fv_oxid / Ns;
+        const double ss_oxid = Ss / Ns;
+
+        double fv, dp, dc, np, ss, vs;
+        Properties(fv, dp, dc, np, ss, vs);
+        const double deltas_sph = DeltaSurfaceSpherical(vc2_, vs, ss);
+
+        // Destroy particle if vs < vc2_ or ss < deltas_sph (original switch).
+        double destroy_sw = ((vs_oxid <= vc2_) || (ss_oxid <= deltas_sph)) ? 1. : 0.;
+
+        if (smooth_heaviside_oxidation_)
+        {
+            // Smooth particle-destruction transition around the C2-pair volume.
+            const double eps_v = 0.5 * vc2_;
+            const double H     = SmoothHeaviside(vs_oxid - vc2_, eps_v);
+            destroy_sw         = 1. - H;
+            if (ss_oxid <= deltas_sph)
+                destroy_sw = 1.;
+        }
+
+        OmegaNs = -destroy_sw * coeff * phi_Ns;
     }
 
     this->source_oxidation_(0) = this->rho_particle_ / this->rho_ * Omegafv;
@@ -923,8 +1035,17 @@ template <ThermoMap Thermo> void ThreeEquations<Thermo>::CalculateOmegaGas() noe
             if (oxidation_model_ > 0 && Ys_ > 0.)
             {
                 const Eigen::VectorXd omega_snap_before_ox = this->omega_gas_;
-                const double R_O2 = lambda * std::max(r.ko2, 0.) * Ss; // [#/m3/s]
-                const double R_OH = lambda * std::max(r.koh, 0.) * Ss; // [#/m3/s]
+                // ORIGINAL (kept for reference): gas-phase consumption followed the
+                // unlimited C2 attack rate, i.e. it was not consistent with the
+                // positivity-preserving soot sink of OxidationSourceTerms().
+                // const double R_O2 = lambda * std::max(r.ko2, 0.) * Ss; // [#/m3/s]
+                // const double R_OH = lambda * std::max(r.koh, 0.) * Ss; // [#/m3/s]
+
+                // Same limiter as the soot mass sink: the gas phase consumes oxidizer
+                // only for the carbon actually removed from the soot.
+                const double phi_Ys = OxidationLimiterYs();
+                const double R_O2   = lambda * std::max(r.ko2, 0.) * Ss * phi_Ys; // [#/m3/s]
+                const double R_OH   = lambda * std::max(r.koh, 0.) * Ss * phi_Ys; // [#/m3/s]
 
                 // O2 channel: C2 + O2 -> 2CO.
                 if (conc_O2_ > 0. && R_O2 > 0. && std::isfinite(R_O2))

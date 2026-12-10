@@ -518,6 +518,14 @@ private:
     void CoagulationSourceTerms();
     double SurfaceSiteDensity() const noexcept;
 
+    // Positivity-preserving oxidation limiters: phi(y) = y / (y + eps), with
+    // eps = oxidation_limiter_factor_ * (numerical floor of y).  phi -> 0
+    // smoothly as y -> 0+ and phi -> 1 for physically relevant amounts of soot.
+    [[nodiscard]] double OxidationEpsilonYs() const noexcept;
+    [[nodiscard]] double OxidationEpsilonNs() const noexcept;
+    [[nodiscard]] double OxidationLimiterYs() const noexcept;
+    [[nodiscard]] double OxidationLimiterNs() const noexcept;
+
     struct SurfaceKineticsRates
     {
         double ksg;    //!< surface growth rate [1/s]
@@ -627,6 +635,13 @@ private:
     double Ns_min_ = 1.e6;   //!< [#/m3]
     double Ss_min_ = 1.e-15; //!< [m2/m3]
     double vs_min_ = 1.e-30; //!< [m3/#]
+
+    // -- Oxidation limiters -----------------------------------------------------
+    //! Scale of the oxidation limiters relative to the numerical floors:
+    //! eps_Ys = factor * Ys_min_, eps_Ns = factor * Ns_min_.  With the default
+    //! floors (pyrene) this gives eps_Ys ~ 1e-15 and eps_Ns = 1e9 #/m3, both
+    //! physically negligible amounts of soot.
+    static constexpr double oxidation_limiter_factor_ = 1.e3;
 
     // -- Per-process source storage -------------------------------------------
 
